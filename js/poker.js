@@ -1,0 +1,165 @@
+// Moteur partagé : état de la main, rendu de la table, grille de range.
+(function () {
+  const RANKS = 'AKQJT98765432';
+  const fmt = x => (Math.round(x * 1000) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function label(a, hand) {
+    const firstRaise = hand.actions.findIndex(x => x.k === 'r');
+    const isOpen = hand.actions.indexOf(a) === firstRaise;
+    return ({ f: 'Fold', x: 'Check', c: 'Call ' + fmt(a.to), r: (isOpen ? 'Raise ' : '3-bet ') + fmt(a.to), b: 'Bet ' + fmt(a.to), ai: 'All-in ' + fmt(a.to) })[a.k];
+  }
+
+  // État de la main après l'action n (inclusive).
+  function state(hand, n) {
+    const P = hand.players, B = hand.blinds;
+    const sb = P.findIndex(p => p.p === 'SB'), bb = P.findIndex(p => p.p === 'BB');
+    const S = { st: P.map(p => p.s), bet: P.map(() => 0), fold: P.map(() => false), tag: P.map(() => ''), pot: 0, board: [], act: -1 };
+    for (let j = 0; j <= n && j < hand.actions.length; j++) {
+      const a = hand.actions[j];
+      if (a.k === 'start') {
+        P.forEach((p, i) => { S.st[i] -= B.ante; S.pot += B.ante; });
+        if (sb >= 0) { S.st[sb] -= B.sb; S.bet[sb] = B.sb; S.tag[sb] = 'SB ' + fmt(B.sb); }
+        if (bb >= 0) { S.st[bb] -= B.bb; S.bet[bb] = B.bb; S.tag[bb] = 'BB ' + fmt(B.bb); }
+        continue;
+      }
+      if (a.k === 'street') {
+        S.pot += S.bet.reduce((x, y) => x + y, 0); S.bet = S.bet.map(() => 0);
+        S.board = S.board.concat(a.cards); S.tag = S.tag.map((t, i) => S.fold[i] ? t : ''); S.act = -1; continue;
+      }
+      S.act = a.i;
+      if (a.to != null) { S.st[a.i] -= a.to - S.bet[a.i]; S.bet[a.i] = a.to; }
+      if (a.k === 'f') S.fold[a.i] = true;
+      S.tag[a.i] = label(a, hand);
+    }
+    return S;
+  }
+
+  function cardHtml(c) {
+    const r = c[0] === 'T' ? '10' : c[0], s = { h: '♥', d: '♦', c: '♣', s: '♠' }[c[1]];
+    return `<div class="card s${c[1]}">${r}<small>${s}</small></div>`;
+  }
+
+  // Crée la table dans el et renvoie render(n).
+  function table(el, hand) {
+    el.innerHTML = '<div class="felt"></div><div class="mid"><div class="pot"></div><div class="board"></div></div>';
+    const pot = el.querySelector('.pot'), board = el.querySelector('.board');
+    const seats = hand.players.map(p => {
+      const s = document.createElement('div'); s.className = 'seat' + (p.hero ? ' hero' : ''); el.appendChild(s);
+      const b = document.createElement('div'); b.className = 'bet'; el.appendChild(b);
+      return { s, b };
+    });
+    const dl = document.createElement('div'); dl.className = 'dealer'; dl.textContent = 'D'; el.appendChild(dl);
+    const N = hand.players.length, btn = hand.players.findIndex(p => p.p === 'BTN');
+    function geo(k) {
+      const t = (90 + k * 360 / N) * Math.PI / 180, w = innerWidth <= 600;
+      return { x: 50 + (w ? 41 : 44) * Math.cos(t), y: 50 + (w ? 42 : 41) * Math.sin(t), bx: 50 + (w ? 26 : 29) * Math.cos(t), by: 48 + (w ? 26 : 25) * Math.sin(t) };
+    }
+    function place() {
+      hand.players.forEach((p, k) => {
+        const g = geo(k);
+        Object.assign(seats[k].s.style, { left: g.x + '%', top: g.y + '%' });
+        Object.assign(seats[k].b.style, { left: g.bx + '%', top: g.by + '%' });
+      });
+      if (btn >= 0) { const g = geo(btn); dl.style.left = (g.bx + (50 - g.bx) * 0.25 + 4) + '%'; dl.style.top = (g.by + (50 - g.by) * 0.25) + '%'; }
+    }
+    addEventListener('resize', place); place();
+    return function render(n) {
+      const S = state(hand, n);
+      hand.players.forEach((p, k) => {
+        const w = seats[k];
+        w.s.classList.toggle('out', S.fold[k]); w.s.classList.toggle('act', S.act === k);
+        const cs = p.c ? p.c.map(cardHtml).join('') : (S.fold[k] ? '' : '<div class="card back"></div><div class="card back"></div>');
+        const t = S.tag[k];
+        w.s.innerHTML = `<div class="hole">${cs}</div><div class="plate"><div class="nm">${esc(p.n)}</div><div class="st">${fmt(S.st[k])} BB</div><span class="ps">${esc(p.p)}</span></div><div class="tag${t.startsWith('All-in') ? ' ai' : ''}">${esc(t)}</div>`;
+        w.b.textContent = S.bet[k] ? fmt(S.bet[k]) : ''; w.b.style.display = S.bet[k] ? 'flex' : 'none';
+      });
+      pot.textContent = 'Pot : ' + fmt(S.pot + S.bet.reduce((x, y) => x + y, 0)) + ' BB';
+      board.innerHTML = S.board.map(cardHtml).join('');
+      return S;
+    };
+  }
+
+  function describe(hand, j) {
+    const a = hand.actions[j], P = hand.players;
+    if (a.k === 'start') return 'Préflop : antes et blindes postées.';
+    if (a.k === 'street') return a.st + ' : ' + a.cards.map(c => c.replace('T', '10')).join(' ');
+    return P[a.i].n + ' (' + P[a.i].p + ') : ' + label(a, hand);
+  }
+
+  // --- Ranges ---
+  const handName = (r, c) => r === c ? RANKS[r] + RANKS[c] : r < c ? RANKS[r] + RANKS[c] + 's' : RANKS[c] + RANKS[r] + 'o';
+  const HANDS169 = []; for (let r = 0; r < 13; r++) for (let c = 0; c < 13; c++) HANDS169.push(handName(r, c));
+  const combos = h => h.length === 2 ? 6 : h[2] === 's' ? 4 : 12;
+
+  // Range = { main: [f0, f1, ...] } en %, une valeur par option (somme 100). Absent = 100 % première option.
+  function freqs(range, h, n) { const v = range && range[h]; if (v && v.length === n) return v; const d = Array(n).fill(0); d[0] = 100; return d; }
+
+  function cellBg(f, opts) {
+    let acc = 0; const stops = [];
+    f.forEach((v, i) => { if (v <= 0) return; stops.push(`${opts[i].color} ${acc}% ${acc + v}%`); acc += v; });
+    return stops.length ? `linear-gradient(90deg,${stops.join(',')})` : opts[0].color;
+  }
+
+  // Dessine une grille dans el. onPaint(h) appelé quand on peint (mode édition).
+  function grid(el, opts, getRange, onPaint) {
+    el.classList.add('grid');
+    el.innerHTML = HANDS169.map(h => `<div class="cell" data-h="${h}"><span>${h}</span></div>`).join('');
+    const cells = [...el.children];
+    function draw() { const R = getRange(); cells.forEach(c => { c.style.background = cellBg(freqs(R, c.dataset.h, opts.length), opts); }); }
+    if (onPaint) {
+      let down = false;
+      const hit = e => { const t = document.elementFromPoint(e.clientX, e.clientY); const c = t && t.closest('.cell'); if (c && el.contains(c)) { onPaint(c.dataset.h); draw(); } };
+      el.addEventListener('pointerdown', e => { down = true; el.setPointerCapture(e.pointerId); hit(e); e.preventDefault(); });
+      el.addEventListener('pointermove', e => { if (down) hit(e); });
+      el.addEventListener('pointerup', () => { down = false; });
+      el.addEventListener('pointercancel', () => { down = false; });
+    }
+    draw();
+    return draw;
+  }
+
+  // Totaux par option en % des 1326 combos.
+  function totals(range, n) {
+    const t = Array(n).fill(0);
+    HANDS169.forEach(h => { const f = freqs(range, h, n), w = combos(h); f.forEach((v, i) => t[i] += v * w); });
+    return t.map(v => v / 1326);
+  }
+
+  // Score de proximité 0-100 entre deux ranges (pondéré par combos).
+  function score(a, b, n) {
+    let s = 0;
+    HANDS169.forEach(h => { const x = freqs(a, h, n), y = freqs(b, h, n); let d = 0; for (let i = 0; i < n; i++) d += Math.abs(x[i] - y[i]); s += combos(h) * (1 - d / 200); });
+    return 100 * s / 1326;
+  }
+
+  // Parse une range texte : "AA,AKs:0.5,KQo:50" ou "[50]AQs,AJs[/50]", "22+", "ATs+", "KTs-K7s", "AK".
+  function expand(tok) {
+    tok = tok.trim(); if (!tok) return [];
+    const idx = ch => RANKS.indexOf(ch);
+    let m;
+    if ((m = tok.match(/^([2-9TJQKA])\1\+$/))) { const r = idx(m[1]); const out = []; for (let i = 0; i <= r; i++) out.push(RANKS[i] + RANKS[i]); return out; }
+    if ((m = tok.match(/^([2-9TJQKA])\1-([2-9TJQKA])\2$/))) { let a = idx(m[1]), b = idx(m[2]); if (a > b) [a, b] = [b, a]; const out = []; for (let i = a; i <= b; i++) out.push(RANKS[i] + RANKS[i]); return out; }
+    if ((m = tok.match(/^([2-9TJQKA])([2-9TJQKA])([so]?)\+$/))) { const hi = idx(m[1]), lo = idx(m[2]); const out = []; for (let i = lo; i > hi; i--) out.push(...suf(m[1] + RANKS[i], m[3])); return out; }
+    if ((m = tok.match(/^([2-9TJQKA])([2-9TJQKA])([so]?)-\1([2-9TJQKA])\3$/))) { let a = idx(m[2]), b = idx(m[4]); if (a > b) [a, b] = [b, a]; const out = []; for (let i = a; i <= b; i++) out.push(...suf(m[1] + RANKS[i], m[3])); return out; }
+    if ((m = tok.match(/^([2-9TJQKA])([2-9TJQKA])([so]?)$/))) { if (m[1] === m[2]) return [m[1] + m[2]]; const a = idx(m[1]) < idx(m[2]) ? m[1] + m[2] : m[2] + m[1]; return suf(a, m[3]); }
+    return null;
+    function suf(base, s) { return s ? [base + s] : [base + 's', base + 'o']; }
+  }
+  function parseRange(text) {
+    const out = {}, bad = [];
+    text = String(text || '').replace(/\[(\d+(?:\.\d+)?)\]([^\[]*)\[\/\1\]/g, (_, f, body) => body.split(',').map(t => t.trim() && t.trim() + ':' + f).filter(Boolean).join(','));
+    text.split(/[,\s]+/).forEach(raw => {
+      if (!raw) return;
+      let [tok, f] = raw.split(':'); let v = f == null ? 1 : parseFloat(f.replace(',', '.'));
+      if (isNaN(v)) { bad.push(raw); return; }
+      if (v > 1) v = v / 100;
+      const hs = expand(tok.replace(/[^2-9TJQKAso+\-]/gi, '').replace(/^(.)(.)/, (x, a, b) => a.toUpperCase() + b.toUpperCase()));
+      if (!hs) { bad.push(raw); return; }
+      hs.forEach(h => out[h] = Math.max(0, Math.min(1, v)));
+    });
+    return { map: out, bad };
+  }
+
+  window.Poker = { RANKS, HANDS169, combos, fmt, esc, state, table, describe, cardHtml, freqs, grid, totals, score, parseRange, cellBg };
+})();

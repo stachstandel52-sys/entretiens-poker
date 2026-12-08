@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace coach</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <section class="band" id="s-login">
+    <h1>Espace coach</h1>
+    <p class="sub">Connexion par lien envoyé à ton email. Seul ton compte peut lire les réponses des candidats.</p>
+    <form class="card-box" id="f-login" style="max-width:520px">
+      <label for="who">Nom</label>
+      <input type="text" id="who" value="stan" style="margin:6px 0 14px" autocomplete="username">
+      <label for="mail">Email</label>
+      <input type="email" id="mail" required style="margin:6px 0 14px" autocomplete="email">
+      <button class="main" type="submit">Recevoir le lien de connexion</button>
+      <p id="loginMsg" style="margin:12px 0 0" hidden></p>
+    </form>
+  </section>
+
+  <section class="band" id="s-admin" hidden>
+    <div class="head">
+      <div><h1>Réponses des candidats</h1><p class="sub" id="who2"></p></div>
+      <div style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="reload">Actualiser</button>
+        <button id="logout">Se déconnecter</button>
+      </div>
+    </div>
+    <div class="adm">
+      <div>
+        <ul class="list" id="list"></ul>
+        <p class="sub" id="empty" hidden style="margin-top:10px">Aucune réponse pour l'instant.</p>
+      </div>
+      <div id="detail"><p class="sub">Choisis un candidat dans la liste.</p></div>
+    </div>
+
+    <details class="card-box" style="margin-top:28px" id="solBox">
+      <summary><strong>Solution HRC</strong> <span class="sub" id="solState"></span></summary>
+      <p class="sub" style="margin-top:10px">Colle pour chaque action la range exportée de HRC (format <code>AA,AKs:0.5,KQo:0.25</code> ou <code>[50]AQo,AJs[/50]</code>, les « + » et « - » marchent). Laisse Fold vide : il est calculé avec le reste.</p>
+      <label for="solHand">Main</label>
+      <select id="solHand" style="margin:6px 0 12px"></select>
+      <div id="solFields"></div>
+      <div class="ctl" style="margin-top:10px"><button id="solPreview">Aperçu</button><button class="main" id="solSave">Enregistrer la solution</button></div>
+      <p id="solMsg" hidden></p>
+      <div id="solGrid" style="margin-top:12px"></div>
+    </details>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/hands.js"></script>
+<script src="js/poker.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
