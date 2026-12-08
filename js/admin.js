@@ -47,7 +47,7 @@
   function renderList() {
     $('empty').hidden = subs.length > 0;
     $('list').innerHTML = subs.map(s => { const h = handOf(s.hand_id);
-      return `<li data-id="${s.id}" tabindex="0" class="${s.id === selId ? 'on' : ''}"><strong>${P.esc(s.candidate)}</strong><small>${date(s.created_at)} · ${P.esc(h ? h.title : s.hand_id)}</small><small>Décision : ${P.esc(optLabel(h, s.answers.action))}</small></li>`; }).join('');
+      return `<li data-id="${s.id}" tabindex="0" class="${s.id === selId ? 'on' : ''}"><strong>${P.esc(s.candidate)}</strong><small>${date(s.created_at)} · ${P.esc(h ? h.title : s.hand_id)}</small><small>Décision : ${P.esc(String((s.answers.decision != null ? s.answers.decision : optLabel(h, s.answers.action)) || '—').slice(0, 60))}</small></li>`; }).join('');
   }
   $('list').addEventListener('click', e => { const li = e.target.closest('li'); if (li) { selId = li.dataset.id; renderList(); renderDetail(selId); } });
   $('list').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('li'); if (li) { selId = li.dataset.id; renderList(); renderDetail(selId); } } });
@@ -65,16 +65,18 @@
     const cr = s.answers.range || {}, hh = h ? heroHand(h) : '';
     let decis = '';
     if (sol && h) {
-      const f = P.freqs(sol.range, hh, n), k = O.findIndex(o => o.id === s.answers.action);
-      decis = `<p>HRC avec ${hh} : ${O.map((o, i) => `${P.esc(o.label)} ${Math.round(f[i])} %`).filter((t, i) => f[i] > 0).join(' · ')}. Le candidat a choisi une action jouée à <strong>${k >= 0 ? Math.round(f[k]) : 0} %</strong>.</p>`;
+      const f = P.freqs(sol.range, hh, n);
+      decis = `<p><strong>HRC avec ${P.esc(hh)} :</strong> ${O.map((o, i) => `${P.esc(o.label)} ${Math.round(f[i])} %`).filter((t, i) => f[i] > 0).join(' · ')}</p>`;
     }
+    const dec = s.answers.decision != null ? s.answers.decision : optLabel(h, s.answers.action);
     const tc = P.totals(cr, n), ts = sol ? P.totals(sol.range, n) : null;
     const sc = sol ? P.score(cr, sol.range, n) : null;
     $('detail').innerHTML = `
       <div class="card-box">
         <div class="head"><div><h2>${P.esc(s.candidate)}</h2><p class="sub">${date(s.created_at)} · ${P.esc(h ? h.title : s.hand_id)}</p></div>
         ${sc != null ? `<div style="text-align:right"><div class="big">${sc.toFixed(0)} %</div><div class="sub" style="margin:0">proximité avec HRC</div></div>` : ''}</div>
-        <p><strong>Décision avec ${P.esc(hh)} :</strong> ${P.esc(optLabel(h, s.answers.action))}</p>
+        <p><strong>Décision avec ${P.esc(hh)} :</strong> ${P.esc(dec || '—')}</p>
+        ${s.answers.why ? `<p style="white-space:pre-wrap"><strong>Pourquoi :</strong> ${P.esc(s.answers.why)}</p>` : ''}
         ${decis}
         ${s.answers.comment ? `<p><strong>Commentaire :</strong> ${P.esc(s.answers.comment)}</p>` : ''}
         <div class="legend">${O.map(o => `<span><i style="--c:${o.color}"></i>${P.esc(o.label)}</span>`).join('')}</div>

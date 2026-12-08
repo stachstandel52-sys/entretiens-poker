@@ -53,13 +53,15 @@
   $('next').onclick = () => go(cur + 1);
 
   function buildQuiz() {
-    const q = hand.question;
-    $('qPrompt').textContent = q.prompt;
-    $('opts').innerHTML = q.options.map(o => `<button class="opt${choice === o.id ? ' sel' : ''}" style="--c:${o.color}" data-id="${o.id}">${P.esc(o.label)}</button>`).join('');
-    $('qOk').disabled = !choice;
+    $('qPrompt').textContent = hand.question.prompt;
+    $('qOk').disabled = !$('qDec').value.trim();
   }
-  $('opts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; choice = b.dataset.id; buildQuiz(); });
-  $('qOk').onclick = () => { if (choice) startRange(); };
+  $('qDec').addEventListener('input', buildQuiz);
+  $('qOk').onclick = () => {
+    const d = $('qDec').value.trim(); if (!d) return;
+    choice = { decision: d.slice(0, 500), why: $('qWhy').value.trim().slice(0, 3000) };
+    startRange();
+  };
 
   // --- Range ---
   let brush = [];
@@ -116,7 +118,7 @@
   $('send').onclick = async () => {
     const btn = $('send'); btn.disabled = true; $('sendErr').hidden = true;
     const compact = {}; Object.keys(range).forEach(h => { const f = range[h]; if (!(f[0] === 100)) compact[h] = f; });
-    const answers = { action: choice, range: compact, comment: $('cmt').value.trim().slice(0, 3000), options: hand.question.options.map(o => o.id) };
+    const answers = { decision: choice.decision, why: choice.why, range: compact, comment: $('cmt').value.trim().slice(0, 3000), options: hand.question.options.map(o => o.id) };
     const { error } = await sb.from('submissions').insert({ candidate: cand.slice(0, 80), hand_id: hand.id, answers });
     if (error) { $('sendErr').textContent = 'Envoi impossible : ' + error.message + '. Réessaie dans un instant.'; $('sendErr').hidden = false; btn.disabled = false; return; }
     try { localStorage.removeItem(draftKey()); } catch (e) {}

@@ -42,8 +42,11 @@
     <p class="now" id="now"></p>
     <div class="card-box" id="quiz" hidden style="margin-top:14px">
       <h2>À toi de jouer</h2>
-      <p id="qPrompt" style="margin:0"></p>
-      <div class="opts" id="opts"></div>
+      <p id="qPrompt" style="margin:0 0 12px"></p>
+      <label for="qDec">Que fais-tu ?</label>
+      <textarea id="qDec" rows="2" maxlength="500" style="margin:6px 0 12px" placeholder="Ex. : je 3-bet à 3,5 BB"></textarea>
+      <label for="qWhy">Pourquoi ?</label>
+      <textarea id="qWhy" rows="5" maxlength="3000" style="margin-top:6px" placeholder="Explique ton raisonnement"></textarea>
       <button class="main" id="qOk" disabled style="margin-top:14px">Valider ma décision</button>
     </div>
   </section>

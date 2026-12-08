@@ -34,7 +34,7 @@ window.HANDS = [
     ],
     question: {
       at: 5,
-      prompt: 'MP open à 2 BB, HJ se couche. Que fais-tu avec AJo ?',
+      prompt: 'MP open à 2 BB, HJ se couche. C’est à toi avec AJo.',
       rangePrompt: 'Dessine ta range au CO face à l’open 2 BB de MP (13 BB effectifs).',
       options: [
         { id: 'fold', label: 'Fold', color: '#6b7a99' },
