@@ -27,7 +27,7 @@
 
   function startReplay() {
     $('hTitle').textContent = hand.title;
-    $('hSub').textContent = `Blindes ${P.fmt(hand.blinds.sb)}/${P.fmt(hand.blinds.bb)} BB et ante ${P.fmt(hand.blinds.ante)} BB par joueur. Montants en BB.`;
+    $('hSub').textContent = `Blindes ${P.fmt(hand.blinds.sb)}/${P.fmt(hand.blinds.bb)} BB et ante ${hand.blinds.ante.toLocaleString('fr-FR', { maximumFractionDigits: 3 })} BB par joueur. Montants en BB.`;
     const pr = hand.payouts, half = Math.ceil(pr.length / 2), cur$ = hand.currency || '';
     let rows = ''; for (let i = 0; i < half; i++) {
       const a = pr[i], b = pr[i + half];
