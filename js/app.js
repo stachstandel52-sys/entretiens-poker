@@ -67,6 +67,20 @@
     const q = hand.question, O = q.options;
     range = store.get(draftKey()) || {};
     $('rPrompt').textContent = q.rangePrompt;
+    // Rappel du spot : mini table figée au moment de la décision + résumé texte.
+    const S = P.table($('tbl2'), hand)(stopAt());
+    const hi = hand.players.findIndex(p => p.hero), hp = hand.players[hi];
+    const pot = S.pot + S.bet.reduce((a, b) => a + b, 0);
+    const li = [`<li><strong>Hero ${P.esc(hp.p)}</strong> : ${P.fmt(S.st[hi] + S.bet[hi])} BB avec ${hp.c.map(c => c.replace('T', '10')).join(' ')}</li>`];
+    hand.players.forEach((p, i) => {
+      if (i === hi || S.fold[i]) return;
+      const t = S.tag[i];
+      li.push(`<li><strong>${P.esc(p.p)}</strong> (${P.esc(p.n)}) : ${t && !/^(SB|BB) /.test(t) ? P.esc(t) + ', reste ' + P.fmt(S.st[i]) + ' BB' : P.fmt(S.st[i] + S.bet[i]) + ' BB' + (S.bet[i] ? ' (blinde ' + P.fmt(S.bet[i]) + ' postée)' : '') + ', parle après toi'}</li>`);
+    });
+    const folded = hand.players.filter((p, i) => S.fold[i]).map(p => p.p);
+    if (folded.length) li.push(`<li>Couchés : ${folded.map(P.esc).join(', ')}</li>`);
+    li.push(`<li>Pot : ${P.fmt(pot)} BB · ${P.esc(hand.context)}</li>`);
+    $('spotTxt').innerHTML = li.join('');
     $('legend').innerHTML = O.map(o => `<span><i style="--c:${o.color}"></i>${P.esc(o.label)}</span>`).join('');
     $('presets').innerHTML = O.map((o, i) => `<button style="--c:${o.color}" data-i="${i}">${P.esc(o.label)}</button>`).join('');
     $('sliders').innerHTML = O.map((o, i) => `<div class="brow" style="--c:${o.color}"><span class="sw"></span><input type="range" min="0" max="100" step="5" value="0" data-i="${i}" aria-label="${P.esc(o.label)}"><output>0 %</output></div>`).join('');
