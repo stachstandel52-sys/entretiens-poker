@@ -39,8 +39,8 @@ window.HANDS = [
       options: [
         { id: 'fold', label: 'Fold', color: '#6b7a99' },
         { id: 'call', label: 'Call', color: '#2f9e57' },
-        { id: '3b35', label: '3-bet 3,5 BB', color: '#e9a23b' },
-        { id: '3b45', label: '3-bet 4,5 BB', color: '#e0632f' },
+        // solParts : dans l'espace coach, une case par size HRC, additionnées.
+        { id: '3b', label: '3-bet (3,5-4,5 BB)', color: '#e9a23b', solParts: ['3-bet 3,5 BB', '3-bet 4,5 BB'] },
         { id: 'ai', label: 'All-in', color: '#b3203a' }
       ]
     }

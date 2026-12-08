@@ -105,14 +105,20 @@
   }
   function solFields() {
     const h = handOf($('solHand').value), O = h.question.options;
-    $('solFields').innerHTML = O.map((o, i) => `<label style="display:block;margin-top:8px"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${o.color};margin-right:6px"></span>${P.esc(o.label)}${i === 0 ? ' (laisser vide = le reste)' : ''}<textarea data-i="${i}" rows="2" style="margin-top:4px"></textarea></label>`).join('');
+    $('solFields').innerHTML = O.map((o, i) => (o.solParts || [o.label]).map(part => `<label style="display:block;margin-top:8px"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${o.color};margin-right:6px"></span>${P.esc(part)}${i === 0 ? ' (laisser vide = le reste)' : ''}<textarea data-i="${i}" rows="2" style="margin-top:4px"></textarea></label>`).join('')).join('');
     $('solGrid').innerHTML = ''; $('solMsg').hidden = true; solState();
   }
   function solState() { const id = $('solHand') && $('solHand').value; $('solState').textContent = id && sols[id] ? '· enregistrée' : '· pas encore enregistrée'; }
   function buildSol() {
     const h = handOf($('solHand').value), O = h.question.options, n = O.length;
     const maps = [], bad = [];
-    [...$('solFields').querySelectorAll('textarea')].forEach((t, i) => { const v = t.value.trim(); if (!v) { maps[i] = null; return; } const r = P.parseRange(v); maps[i] = r.map; bad.push(...r.bad); });
+    // Plusieurs cases peuvent alimenter la même action (sizes regroupées) : on additionne.
+    [...$('solFields').querySelectorAll('textarea')].forEach(t => {
+      const i = +t.dataset.i, v = t.value.trim(); if (!v) { if (!(i in maps)) maps[i] = null; return; }
+      const r = P.parseRange(v); bad.push(...r.bad);
+      const m = maps[i] || {}; Object.keys(r.map).forEach(h => m[h] = Math.min(1, (m[h] || 0) + r.map[h])); maps[i] = m;
+    });
+    for (let i = 0; i < n; i++) if (!(i in maps)) maps[i] = null;
     if (maps.every(m => !m)) return { err: 'Colle au moins une range.' };
     const range = {};
     P.HANDS169.forEach(hd => {
