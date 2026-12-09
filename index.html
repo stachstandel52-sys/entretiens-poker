@@ -6,14 +6,14 @@
 <title>Entretien poker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <main>
   <!-- 1. Nom -->
   <section class="band" id="s-name">
     <h1>Entretien : analyse d'une main</h1>
-    <p class="sub">Tu vas revoir une main jusqu'à la décision de Hero, choisir ton action, puis dessiner ta range. Tes réponses sont envoyées au coach uniquement.</p>
+    <p class="sub">Tu vas revoir une main et répondre à chaque décision de Hero. Certaines questions demandent aussi de dessiner une range. Tes réponses sont envoyées au coach uniquement.</p>
     <form class="card-box" id="f-name" style="max-width:520px">
       <label for="cand">Ton nom ou pseudo</label>
       <input type="text" id="cand" maxlength="80" autocomplete="name" required style="margin:6px 0 14px">
@@ -41,7 +41,7 @@
     </div>
     <p class="now" id="now"></p>
     <div class="card-box" id="quiz" hidden style="margin-top:14px">
-      <h2>À toi de jouer</h2>
+      <h2 id="qNum">À toi de jouer</h2>
       <p id="qPrompt" style="margin:0 0 12px"></p>
       <label for="qDec">Que fais-tu ?</label>
       <textarea id="qDec" rows="2" maxlength="500" style="margin:6px 0 12px"></textarea>
@@ -55,7 +55,7 @@
   <section class="band" id="s-range" hidden>
     <div class="spot">
       <div>
-        <h1>Dessine ta range</h1>
+        <h1 id="rTitle">Dessine ta range</h1>
         <p class="sub" id="rPrompt"></p>
         <ul class="spot-list" id="spotTxt"></ul>
       </div>
@@ -74,15 +74,24 @@
         <div id="sliders"></div>
         <div class="preview" id="prev2"></div>
         <button id="clear">Tout remettre en fold</button>
-        <label for="cmt" style="margin-top:6px">Commentaire (facultatif)</label>
-        <textarea id="cmt" rows="4" maxlength="3000" placeholder="Explique ton raisonnement si tu veux"></textarea>
-        <button class="main" id="send">Envoyer mes réponses</button>
-        <p class="err" id="sendErr" hidden></p>
+        <button class="main" id="rNext">Valider la range et continuer</button>
       </div>
     </div>
   </section>
 
-  <!-- 4. Fin -->
+  <!-- 4. Envoi -->
+  <section class="band" id="s-send" hidden>
+    <div class="card-box" style="max-width:640px">
+      <h1>C'est terminé</h1>
+      <p class="sub">Tu as répondu à toutes les questions de la main. Ajoute un commentaire si tu veux, puis envoie tes réponses au coach.</p>
+      <label for="cmt">Commentaire (facultatif)</label>
+      <textarea id="cmt" rows="5" maxlength="3000" style="margin:6px 0 14px" placeholder="Une remarque sur la main ou sur tes réponses"></textarea>
+      <button class="main" id="send">Envoyer mes réponses</button>
+      <p class="err" id="sendErr" hidden></p>
+    </div>
+  </section>
+
+  <!-- 5. Fin -->
   <section class="band" id="s-done" hidden>
     <div class="card-box" style="max-width:560px">
       <h1>Merci !</h1>
@@ -91,9 +100,9 @@
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=6"></script>
-<script src="js/hands.js?v=6"></script>
-<script src="js/poker.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/hands.js?v=7"></script>
+<script src="js/poker.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

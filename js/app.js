@@ -5,10 +5,11 @@
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false } });
   const params = new URLSearchParams(location.search);
   let hand = window.HANDS.find(h => h.id === params.get('main')) || window.HANDS[0];
-  let cand = '', cur = 0, choice = null, range = {}, render = null;
-  const show = id => ['s-name', 's-replay', 's-range', 's-done'].forEach(s => $(s).hidden = s !== id);
+  let cand = '', cur = 0, qi = 0, qs = [], steps = [], range = {}, render = null;
+  const show = id => ['s-name', 's-replay', 's-range', 's-send', 's-done'].forEach(s => $(s).hidden = s !== id);
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const draftKey = () => 'draft:' + hand.id;
+  const draftKey = () => 'draft:' + hand.id + ':' + qi;
+  const opts = () => qs[qi].range.options;
 
   // Sélecteur de main seulement s'il y en a plusieurs et qu'aucune n'est imposée par le lien.
   if (window.HANDS.length > 1 && !params.get('main')) {
@@ -35,10 +36,12 @@
     }
     $('ctx').innerHTML = `<div class="ctx-t"><strong>${P.esc(hand.context.split('·')[0].trim())}</strong><span>${P.esc(hand.context.split('·').slice(1).join('·').trim())}</span></div><table>${rows.replace('<td>1e</td>', '<td>1er</td>')}</table>${hand.payoutsNote ? `<div class="ctx-f">${P.esc(hand.payoutsNote)}</div>` : ''}`;
     render = P.table($('tbl'), hand);
+    qs = P.questions(hand); qi = 0; steps = [];
     show('s-replay'); go(0);
   }
 
-  const stopAt = () => hand.question.at - 1;
+  // Plusieurs questions par main : replay jusqu'à la question, décision, range éventuelle, puis la main continue.
+  const stopAt = () => qs[qi].at - 1;
   function go(n) {
     cur = Math.max(0, Math.min(stopAt(), n));
     render(cur);
@@ -47,28 +50,37 @@
     const atQ = cur === stopAt();
     $('next').hidden = atQ;
     $('quiz').hidden = !atQ;
-    if (atQ) { $('now').textContent = 'Hero (' + hand.players[hand.actions[hand.question.at].i].p + ') : à toi de parler.'; buildQuiz(); }
+    if (atQ) { $('now').textContent = 'Hero (' + hand.players[hand.actions[qs[qi].at].i].p + ') : à toi de parler.'; buildQuiz(); }
   }
   $('prev').onclick = () => go(cur - 1);
   $('next').onclick = () => go(cur + 1);
 
   function buildQuiz() {
-    $('qPrompt').textContent = hand.question.prompt;
+    $('qNum').textContent = qs.length > 1 ? `Question ${qi + 1} sur ${qs.length}` : 'À toi de jouer';
+    $('qPrompt').textContent = qs[qi].prompt;
     $('qOk').disabled = !$('qDec').value.trim();
   }
   $('qDec').addEventListener('input', buildQuiz);
   $('qOk').onclick = () => {
     const d = $('qDec').value.trim(); if (!d) return;
-    choice = { decision: d.slice(0, 500), why: $('qWhy').value.trim().slice(0, 3000) };
-    startRange();
+    steps[qi] = { at: qs[qi].at, prompt: qs[qi].prompt, decision: d.slice(0, 500), why: $('qWhy').value.trim().slice(0, 3000) };
+    if (qs[qi].range) startRange(); else nextQ();
   };
+  function nextQ() {
+    qi++;
+    if (qi >= qs.length) { show('s-send'); scrollTo(0, 0); return; }
+    $('qDec').value = ''; $('qWhy').value = '';
+    show('s-replay'); go(cur + 1);
+    $('tbl').scrollIntoView({ block: 'start' });
+  }
 
   // --- Range ---
   let brush = [];
   function startRange() {
-    const q = hand.question, O = q.options;
+    const q = qs[qi].range, O = q.options;
     range = store.get(draftKey()) || {};
-    $('rPrompt').textContent = q.rangePrompt;
+    $('rTitle').textContent = q.who === 'villain' ? 'Dessine la range de Vilain' : 'Dessine ta range';
+    $('rPrompt').textContent = q.prompt;
     // Rappel du spot : mini table figée au moment de la décision + résumé texte.
     const S = P.table($('tbl2'), hand)(stopAt());
     const hi = hand.players.findIndex(p => p.hero), hp = hand.players[hi];
@@ -88,17 +100,18 @@
     $('sliders').innerHTML = O.map((o, i) => `<div class="brow" style="--c:${o.color}"><span class="sw"></span><input type="range" min="0" max="100" step="5" value="0" data-i="${i}" aria-label="${P.esc(o.label)}"><output>0 %</output></div>`).join('');
     setBrush(O.map((o, i) => i === 0 ? 100 : 0));
     const draw = P.grid($('grid'), O, () => range, h => { range[h] = brush.slice(); save(); });
+    $('clear').textContent = 'Tout remettre en « ' + O[0].label + ' »';
     $('clear').onclick = () => { range = {}; save(); draw(); };
     show('s-range'); totals();
     scrollTo(0, 0);
   }
   function setBrush(v) {
     brush = v;
-    const O = hand.question.options;
+    const O = opts();
     [...$('sliders').querySelectorAll('input')].forEach((s, i) => { s.value = v[i]; s.nextElementSibling.textContent = v[i] + ' %'; });
     $('prev2').style.background = P.cellBg(v, O);
   }
-  $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = hand.question.options.map(() => 0); v[+b.dataset.i] = 100; setBrush(v); });
+  $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = opts().map(() => 0); v[+b.dataset.i] = 100; setBrush(v); });
   // Un curseur bougé : les autres actions se réajustent pour que le total fasse 100 %.
   $('sliders').addEventListener('input', e => {
     const s = e.target; if (s.type !== 'range') return;
@@ -111,17 +124,22 @@
   });
   function save() { store.set(draftKey(), range); totals(); }
   function totals() {
-    const O = hand.question.options, t = P.totals(range, O.length);
+    const O = opts(), t = P.totals(range, O.length);
     $('tot').textContent = O.map((o, i) => `${o.label} ${t[i].toFixed(1).replace('.', ',')} %`).join(' · ');
   }
 
+  $('rNext').onclick = () => {
+    const compact = {}; Object.keys(range).forEach(h => { const f = range[h]; if (!(f[0] === 100)) compact[h] = f; });
+    Object.assign(steps[qi], { range: compact, who: qs[qi].range.who, options: opts().map(o => o.id), solKey: qs[qi].range.solKey });
+    nextQ();
+  };
+
   $('send').onclick = async () => {
     const btn = $('send'); btn.disabled = true; $('sendErr').hidden = true;
-    const compact = {}; Object.keys(range).forEach(h => { const f = range[h]; if (!(f[0] === 100)) compact[h] = f; });
-    const answers = { decision: choice.decision, why: choice.why, range: compact, comment: $('cmt').value.trim().slice(0, 3000), options: hand.question.options.map(o => o.id) };
+    const answers = { v: 2, steps, comment: $('cmt').value.trim().slice(0, 3000) };
     const { error } = await sb.from('submissions').insert({ candidate: cand.slice(0, 80), hand_id: hand.id, answers });
     if (error) { $('sendErr').textContent = 'Envoi impossible : ' + error.message + '. Réessaie dans un instant.'; $('sendErr').hidden = false; btn.disabled = false; return; }
-    try { localStorage.removeItem(draftKey()); } catch (e) {}
+    try { qs.forEach((q, i) => localStorage.removeItem('draft:' + hand.id + ':' + i)); } catch (e) {}
     show('s-done');
   };
 }

@@ -4,10 +4,27 @@
   const fmt = x => (Math.round(x * 1000) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // Nom de l'action : préflop, chaque relance monte d'un cran (Raise, 3-bet, 4-bet…) ; postflop, Raise.
   function label(a, hand) {
-    const firstRaise = hand.actions.findIndex(x => x.k === 'r');
-    const isOpen = hand.actions.indexOf(a) === firstRaise;
-    return ({ f: 'Fold', x: 'Check', c: 'Call ' + fmt(a.to), r: (isOpen ? 'Raise ' : '3-bet ') + fmt(a.to), b: 'Bet ' + fmt(a.to), ai: 'All-in ' + fmt(a.to) })[a.k];
+    const j = hand.actions.indexOf(a), firstStreet = hand.actions.findIndex(x => x.k === 'street');
+    let name = 'Raise ';
+    if (a.k === 'r' && (firstStreet < 0 || j < firstStreet)) {
+      const n = hand.actions.slice(0, j + 1).filter(x => x.k === 'r').length;
+      name = n === 1 ? 'Raise ' : (n + 1) + '-bet ';
+    }
+    return ({ f: 'Fold', x: 'Check', c: 'Call ' + fmt(a.to), r: name + fmt(a.to), b: 'Bet ' + fmt(a.to), ai: 'All-in ' + fmt(a.to) })[a.k];
+  }
+
+  // Questions d'une main, au format commun. Ancien format (une seule "question" avec range de Hero) accepté.
+  // range.who : 'hero' (range de Hero au moment de la décision) ou 'villain' (range de l'adversaire).
+  // solKey : clé de la solution HRC dans Supabase.
+  function questions(hand) {
+    if (hand._qs) return hand._qs;
+    const list = hand.questions || [{ at: hand.question.at, prompt: hand.question.prompt,
+      range: { who: 'hero', title: 'Range de Hero', prompt: hand.question.rangePrompt, options: hand.question.options } }];
+    let k = 0;
+    hand._qs = list.map(q => Object.assign({}, q, q.range ? { range: Object.assign({}, q.range, { solKey: q.range.solKey || (k++ === 0 ? hand.id : hand.id + '#' + k) }) } : {}));
+    return hand._qs;
   }
 
   // État de la main après l'action n (inclusive).
@@ -133,6 +150,14 @@
     return 100 * s / 1326;
   }
 
+  // Recouvrement 0-100 des parties « dans la range » (options 1..n) : utile quand la range est petite,
+  // où le score ci-dessus serait gonflé par toutes les mains absentes des deux côtés.
+  function overlap(a, b, n) {
+    let mn = 0, mx = 0;
+    HANDS169.forEach(h => { const x = freqs(a, h, n), y = freqs(b, h, n); for (let i = 1; i < n; i++) { mn += combos(h) * Math.min(x[i], y[i]); mx += combos(h) * Math.max(x[i], y[i]); } });
+    return mx ? 100 * mn / mx : 100;
+  }
+
   // Parse une range texte : "AA,AKs:0.5,KQo:50" ou "[50]AQs,AJs[/50]", "22+", "ATs+", "KTs-K7s", "AK".
   function expand(tok) {
     tok = tok.trim(); if (!tok) return [];
@@ -161,5 +186,5 @@
     return { map: out, bad };
   }
 
-  window.Poker = { RANKS, HANDS169, combos, fmt, esc, state, table, describe, cardHtml, freqs, grid, totals, score, parseRange, cellBg };
+  window.Poker = { questions, RANKS, HANDS169, combos, fmt, esc, state, table, describe, cardHtml, freqs, grid, totals, score, overlap, parseRange, cellBg };
 })();
