@@ -88,11 +88,12 @@ window.HANDS = [
       { at: 7, prompt: 'Tout le monde se couche jusqu’à Vilain, qui relance à 3,5 BB depuis la SB. Tu es en BB avec 7♣6♣, 83 BB effectifs.' },
       { at: 9, prompt: 'Tu as 3-bet à 11,5 BB. Vilain 4-bet à 24,5 BB. C’est à toi.',
         range: { who: 'villain', title: 'Range de Vilain face au 3-bet',
-          prompt: 'Dessine la range de Vilain (SB, 88 BB) face à ton 3-bet à 11,5 BB : ce qu’il fold, ce qu’il call et ce qu’il 4-bet à 24,5 BB.',
+          prompt: 'Dessine la range de Vilain (SB, 88 BB) face à ton 3-bet à 11,5 BB : ce qu’il fold, ce qu’il call, ce qu’il 4-bet à 24,5 BB et ce qu’il jam.',
           options: [
             { id: 'fold', label: 'Fold', color: '#6b7a99' },
             { id: 'call', label: 'Call', color: '#2f9e57' },
-            { id: '4b', label: '4-bet 24,5 BB', color: '#b3203a' }
+            { id: '4b', label: '4-bet 24,5 BB', color: '#e9a23b' },
+            { id: 'jam', label: 'All-in', color: '#b3203a' }
           ] } },
       { at: 12, prompt: 'Tu as payé le 4-bet. Flop K♦ 7♥ A♣, pot 49,9 BB. Vilain mise 12,5 BB (un quart du pot).' },
       { at: 15, prompt: 'Tu as payé au flop. Turn K♥, pot 74,8 BB. Vilain check.' },
