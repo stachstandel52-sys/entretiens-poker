@@ -11,23 +11,29 @@
   const draftKey = () => 'draft:' + hand.id + ':' + qi;
   const opts = () => qs[qi].range.options;
 
-  // Sélecteur de main seulement s'il y en a plusieurs et qu'aucune n'est imposée par le lien.
-  if (window.HANDS.length > 1 && !params.get('main')) {
-    $('handPick').hidden = false;
-    $('handSel').innerHTML = window.HANDS.map(h => `<option value="${P.esc(h.id)}">${P.esc(h.title)}</option>`).join('');
-  }
+  // Un seul lien : toutes les mains s'enchaînent (ou une seule si ?main= est dans le lien).
+  // Les mains déjà envoyées par ce candidat sur cet appareil sont sautées s'il recharge la page.
+  const forced = window.HANDS.find(h => h.id === params.get('main'));
+  const queue = forced ? [forced] : window.HANDS.slice();
+  let hi = 0;
+  $('nHands').textContent = queue.length > 1 ? `Tu vas revoir ${queue.length} mains, l'une après l'autre.` : 'Tu vas revoir une main.';
   const d0 = store.get('cand'); if (d0) $('cand').value = d0;
+  const doneKey = () => 'done:' + cand;
 
   $('f-name').addEventListener('submit', e => {
     e.preventDefault();
     cand = $('cand').value.trim(); if (!cand) return;
     store.set('cand', cand);
-    if (!$('handPick').hidden) hand = window.HANDS.find(h => h.id === $('handSel').value) || hand;
-    startReplay();
+    const done = store.get(doneKey()) || [];
+    hi = queue.findIndex(h => !done.includes(h.id));
+    if (hi < 0) { show('s-done'); return; }
+    hand = queue[hi]; startReplay();
   });
 
   function startReplay() {
-    $('hTitle').textContent = hand.title;
+    $('hTitle').textContent = (queue.length > 1 ? `Main ${hi + 1} sur ${queue.length} · ` : '') + hand.title;
+    $('cmt').value = ''; $('send').disabled = false;
+    $('send').textContent = hi < queue.length - 1 ? 'Envoyer et passer à la main suivante' : 'Envoyer mes réponses';
     $('hSub').textContent = `Blindes ${P.fmt(hand.blinds.sb)}/${P.fmt(hand.blinds.bb)} BB et ante ${hand.blinds.ante.toLocaleString('fr-FR', { maximumFractionDigits: 3 })} BB par joueur. Montants en BB.`;
     const pr = hand.payouts, half = Math.ceil(pr.length / 2), cur$ = hand.currency || '';
     let rows = ''; for (let i = 0; i < half; i++) {
@@ -99,7 +105,8 @@
     $('presets').innerHTML = O.map((o, i) => `<button style="--c:${o.color}" data-i="${i}">${P.esc(o.label)}</button>`).join('');
     $('sliders').innerHTML = O.map((o, i) => `<div class="brow" style="--c:${o.color}"><span class="sw"></span><input type="range" min="0" max="100" step="5" value="0" data-i="${i}" aria-label="${P.esc(o.label)}"><output>0 %</output></div>`).join('');
     setBrush(O.map((o, i) => i === 0 ? 100 : 0));
-    const draw = P.grid($('grid'), O, () => range, h => { range[h] = brush.slice(); save(); });
+    const draw = P.grid($('grid'), O, () => range, h => { range[h] = brush.slice(); save(); }, q.W);
+    $('sizeBox').hidden = !q.askSize; $('sizeQ').textContent = q.askSize || ''; $('sizeIn').value = '';
     $('clear').textContent = 'Tout remettre en « ' + O[0].label + ' »';
     $('clear').onclick = () => { range = {}; save(); draw(); };
     show('s-range'); totals();
@@ -124,13 +131,13 @@
   });
   function save() { store.set(draftKey(), range); totals(); }
   function totals() {
-    const O = opts(), t = P.totals(range, O.length);
+    const O = opts(), t = P.totals(range, O.length, qs[qi].range.W);
     $('tot').textContent = O.map((o, i) => `${o.label} ${t[i].toFixed(1).replace('.', ',')} %`).join(' · ');
   }
 
   $('rNext').onclick = () => {
     const compact = {}; Object.keys(range).forEach(h => { const f = range[h]; if (!(f[0] === 100)) compact[h] = f; });
-    Object.assign(steps[qi], { range: compact, who: qs[qi].range.who, options: opts().map(o => o.id), solKey: qs[qi].range.solKey });
+    Object.assign(steps[qi], qs[qi].range.askSize ? { size: $('sizeIn').value.trim().slice(0, 300) } : {}, { range: compact, who: qs[qi].range.who, options: opts().map(o => o.id), solKey: qs[qi].range.solKey });
     nextQ();
   };
 
@@ -140,6 +147,8 @@
     const { error } = await sb.from('submissions').insert({ candidate: cand.slice(0, 80), hand_id: hand.id, answers });
     if (error) { $('sendErr').textContent = 'Envoi impossible : ' + error.message + '. Réessaie dans un instant.'; $('sendErr').hidden = false; btn.disabled = false; return; }
     try { qs.forEach((q, i) => localStorage.removeItem('draft:' + hand.id + ':' + i)); } catch (e) {}
-    show('s-done');
+    store.set(doneKey(), (store.get(doneKey()) || []).concat(hand.id));
+    hi++;
+    if (hi < queue.length) { hand = queue[hi]; startReplay(); scrollTo(0, 0); } else show('s-done');
   };
 }

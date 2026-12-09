@@ -73,10 +73,11 @@
       let html = `<div class="step"><h3>${st.length > 1 ? 'Question ' + (k + 1) : 'Décision'}${hh ? ' · ' + P.esc(hh) : ''}</h3>
         ${t.prompt ? `<p class="sub" style="margin:0 0 6px">${P.esc(t.prompt)}</p>` : ''}
         <p><strong>Décision :</strong> ${P.esc(t.decision || '—')}</p>
+        ${t.size ? `<p><strong>Size de Vilain :</strong> ${P.esc(t.size)}</p>` : ''}
         ${t.why ? `<p style="white-space:pre-wrap"><strong>Pourquoi :</strong> ${P.esc(t.why)}</p>` : ''}`;
       if (R) {
         const O = R.options, n = O.length, sol = sols[R.solKey], cr = t.range || {};
-        const tc = P.totals(cr, n), ts = sol ? P.totals(sol.range, n) : null, sc = sol ? (R.who === 'villain' ? P.overlap(cr, sol.range, n) : P.score(cr, sol.range, n)) : null;
+        const W = R.W, tc = P.totals(cr, n, W), ts = sol ? P.totals(sol.range, n, W) : null, sc = sol ? (R.who === 'villain' ? P.overlap(cr, sol.range, n, W) : P.score(cr, sol.range, n, W)) : null;
         let fh = '';
         if (sol && R.who === 'hero') { const f = P.freqs(sol.range, hh, n); fh = `<p><strong>HRC avec ${P.esc(hh)} :</strong> ${O.map((o, i) => `${P.esc(o.label)} ${Math.round(f[i])} %`).filter((x, i) => f[i] > 0).join(' · ')}</p>`; }
         html += `${fh}<div class="head" style="margin-top:8px"><div><strong>${P.esc(R.title || 'Range')}</strong></div>
@@ -102,8 +103,8 @@
     st.forEach((t, k) => {
       const q = qs.find(q => q.at === t.at) || qs[k] || {}, R = q.range; if (!R) return;
       const el = els[k], sol = sols[R.solKey];
-      P.grid(el.querySelector('.gC'), R.options, () => t.range || {});
-      if (sol) P.grid(el.querySelector('.gS'), R.options, () => sol.range);
+      P.grid(el.querySelector('.gC'), R.options, () => t.range || {}, null, R.W);
+      if (sol) P.grid(el.querySelector('.gS'), R.options, () => sol.range, null, R.W);
     });
     let armed = false;
     $('del').onclick = async () => {
@@ -152,7 +153,7 @@
     const r = buildSol(); const m = $('solMsg'); m.hidden = false;
     if (r.err) { m.className = 'err'; m.textContent = r.err; return; }
     m.className = r.bad.length ? 'err' : ''; m.textContent = r.bad.length ? 'Non reconnu : ' + r.bad.slice(0, 10).join(', ') : 'Aperçu ci-dessous.';
-    P.grid($('solGrid'), r.R.options, () => r.range);
+    P.grid($('solGrid'), r.R.options, () => r.range, null, r.R.W);
   };
   $('solSave').onclick = async () => {
     const r = buildSol(); const m = $('solMsg'); m.hidden = false;
@@ -160,6 +161,6 @@
     const { error } = await sb.from('solutions').upsert({ hand_id: r.R.solKey, data: { range: r.range }, updated_at: new Date().toISOString() });
     if (error) { m.className = 'err'; m.textContent = 'Erreur : ' + error.message; return; }
     m.className = ''; m.textContent = 'Solution enregistrée.' + (r.bad.length ? ' Non reconnu : ' + r.bad.slice(0, 10).join(', ') : '');
-    P.grid($('solGrid'), r.R.options, () => r.range); load();
+    P.grid($('solGrid'), r.R.options, () => r.range, null, r.R.W); load();
   };
 }

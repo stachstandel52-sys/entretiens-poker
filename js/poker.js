@@ -23,7 +23,9 @@
     const list = hand.questions || [{ at: hand.question.at, prompt: hand.question.prompt,
       range: { who: 'hero', title: 'Range de Hero', prompt: hand.question.rangePrompt, options: hand.question.options } }];
     let k = 0;
-    hand._qs = list.map(q => Object.assign({}, q, q.range ? { range: Object.assign({}, q.range, { solKey: q.range.solKey || (k++ === 0 ? hand.id : hand.id + '#' + k) }) } : {}));
+    const withW = q => { if (!q.range || !q.range.base) return q;
+      const S = state(hand, q.at - 1); return Object.assign({}, q, { range: Object.assign({}, q.range, { W: baseWeights(q.range.base, S.board) }) }); };
+    hand._qs = list.map(withW).map(q => Object.assign({}, q, q.range ? { range: Object.assign({}, q.range, { solKey: q.range.solKey || (k++ === 0 ? hand.id : hand.id + '#' + k) }) } : {}));
     return hand._qs;
   }
 
@@ -118,15 +120,39 @@
     return stops.length ? `linear-gradient(90deg,${stops.join(',')})` : opts[0].color;
   }
 
+  // Range de départ au combo près ("AsKs: 0.5, 2d2c: 0.03", format GTO Wizard) -> poids par main (0 à 1),
+  // en retirant les combos bloqués par les cartes mortes (board, cartes de Hero si on veut).
+  function baseWeights(text, dead) {
+    const D = new Set((dead || []).map(c => c[0].toUpperCase() + c[1].toLowerCase()));
+    const sum = {};
+    String(text || '').split(',').forEach(t => {
+      const m = t.trim().match(/^([2-9TJQKA])([cdhs])([2-9TJQKA])([cdhs])\s*:\s*([\d.]+)$/i); if (!m) return;
+      const c1 = m[1].toUpperCase() + m[2], c2 = m[3].toUpperCase() + m[4];
+      if (D.has(c1) || D.has(c2)) return;
+      let a = m[1].toUpperCase(), b = m[3].toUpperCase(); if (RANKS.indexOf(a) > RANKS.indexOf(b)) [a, b] = [b, a];
+      const h = a === b ? a + b : a + b + (m[2] === m[4] ? 's' : 'o');
+      sum[h] = (sum[h] || 0) + Math.min(1, parseFloat(m[5]));
+    });
+    const w = {}; HANDS169.forEach(h => { w[h] = Math.min(1, (sum[h] || 0) / combos(h)); });
+    return w;
+  }
+  const wt = (W, h) => W ? W[h] : 1;
+
   // Dessine une grille dans el. onPaint(h) appelé quand on peint (mode édition).
-  function grid(el, opts, getRange, onPaint) {
+  // W (facultatif) : poids par main ; la part hors range est assombrie, les mains à 0 ne se peignent pas.
+  function grid(el, opts, getRange, onPaint, W) {
     el.classList.add('grid');
-    el.innerHTML = HANDS169.map(h => `<div class="cell" data-h="${h}"><span>${h}</span></div>`).join('');
+    el.innerHTML = HANDS169.map(h => `<div class="cell${W && !W[h] ? ' off' : ''}" data-h="${h}"><span>${h}</span></div>`).join('');
     const cells = [...el.children];
-    function draw() { const R = getRange(); cells.forEach(c => { c.style.background = cellBg(freqs(R, c.dataset.h, opts.length), opts); }); }
+    function draw() { const R = getRange(); cells.forEach(c => {
+      const h = c.dataset.h, w = wt(W, h);
+      if (W && !w) { c.style.background = ''; return; }
+      const bg = cellBg(freqs(R, h, opts.length), opts);
+      c.style.background = w < 1 ? `linear-gradient(to top,transparent ${w * 100}%,#000a ${w * 100}%),${bg}` : bg;
+    }); }
     if (onPaint) {
       let down = false;
-      const hit = e => { const t = document.elementFromPoint(e.clientX, e.clientY); const c = t && t.closest('.cell'); if (c && el.contains(c)) { onPaint(c.dataset.h); draw(); } };
+      const hit = e => { const t = document.elementFromPoint(e.clientX, e.clientY); const c = t && t.closest('.cell'); if (c && el.contains(c) && !c.classList.contains('off')) { onPaint(c.dataset.h); draw(); } };
       el.addEventListener('pointerdown', e => { down = true; el.setPointerCapture(e.pointerId); hit(e); e.preventDefault(); });
       el.addEventListener('pointermove', e => { if (down) hit(e); });
       el.addEventListener('pointerup', () => { down = false; });
@@ -136,25 +162,25 @@
     return draw;
   }
 
-  // Totaux par option en % des 1326 combos.
-  function totals(range, n) {
-    const t = Array(n).fill(0);
-    HANDS169.forEach(h => { const f = freqs(range, h, n), w = combos(h); f.forEach((v, i) => t[i] += v * w); });
-    return t.map(v => v / 1326);
+  // Totaux par option en % des combos (des 1326, ou de la range de départ W).
+  function totals(range, n, W) {
+    const t = Array(n).fill(0); let tot = 0;
+    HANDS169.forEach(h => { const w = combos(h) * wt(W, h); tot += w; freqs(range, h, n).forEach((v, i) => t[i] += v * w); });
+    return t.map(v => tot ? v / tot : 0);
   }
 
   // Score de proximité 0-100 entre deux ranges (pondéré par combos).
-  function score(a, b, n) {
-    let s = 0;
-    HANDS169.forEach(h => { const x = freqs(a, h, n), y = freqs(b, h, n); let d = 0; for (let i = 0; i < n; i++) d += Math.abs(x[i] - y[i]); s += combos(h) * (1 - d / 200); });
-    return 100 * s / 1326;
+  function score(a, b, n, W) {
+    let s = 0, tot = 0;
+    HANDS169.forEach(h => { const w = combos(h) * wt(W, h), x = freqs(a, h, n), y = freqs(b, h, n); let d = 0; for (let i = 0; i < n; i++) d += Math.abs(x[i] - y[i]); s += w * (1 - d / 200); tot += w; });
+    return tot ? 100 * s / tot : 100;
   }
 
   // Recouvrement 0-100 des parties « dans la range » (options 1..n) : utile quand la range est petite,
   // où le score ci-dessus serait gonflé par toutes les mains absentes des deux côtés.
-  function overlap(a, b, n) {
+  function overlap(a, b, n, W) {
     let mn = 0, mx = 0;
-    HANDS169.forEach(h => { const x = freqs(a, h, n), y = freqs(b, h, n); for (let i = 1; i < n; i++) { mn += combos(h) * Math.min(x[i], y[i]); mx += combos(h) * Math.max(x[i], y[i]); } });
+    HANDS169.forEach(h => { const w = combos(h) * wt(W, h), x = freqs(a, h, n), y = freqs(b, h, n); for (let i = 1; i < n; i++) { mn += w * Math.min(x[i], y[i]); mx += w * Math.max(x[i], y[i]); } });
     return mx ? 100 * mn / mx : 100;
   }
 
@@ -186,5 +212,5 @@
     return { map: out, bad };
   }
 
-  window.Poker = { questions, RANKS, HANDS169, combos, fmt, esc, state, table, describe, cardHtml, freqs, grid, totals, score, overlap, parseRange, cellBg };
+  window.Poker = { questions, RANKS, HANDS169, combos, fmt, esc, state, table, describe, cardHtml, freqs, grid, totals, score, overlap, baseWeights, parseRange, cellBg };
 })();

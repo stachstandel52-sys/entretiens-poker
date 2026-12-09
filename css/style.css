@@ -113,3 +113,5 @@ input[type=text],input[type=email],textarea,select{font:16px "Archivo",sans-seri
 .tbl2{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 .tbl2 td,.tbl2 th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}.tbl2 td:first-child,.tbl2 th:first-child{text-align:left}
 .step{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.step h3{margin:0 0 4px;font-size:18px}
+.cell.off{background:light-dark(#d9ddd9,#1b211e);cursor:not-allowed}.cell.off span{color:light-dark(#9aa39d,#47524c);text-shadow:none}
+.size-q{display:flex;flex-direction:column;gap:6px}

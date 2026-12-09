@@ -6,21 +6,17 @@
 <title>Entretien poker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <main>
   <!-- 1. Nom -->
   <section class="band" id="s-name">
     <h1>Entretien : analyse d'une main</h1>
-    <p class="sub">Tu vas revoir une main et répondre à chaque décision de Hero. Certaines questions demandent aussi de dessiner une range. Tes réponses sont envoyées au coach uniquement.</p>
+    <p class="sub"><span id="nHands"></span> À chaque décision de Hero, tu dis ce que tu fais et pourquoi. Certaines questions demandent aussi de dessiner une range. Tes réponses sont envoyées au coach uniquement.</p>
     <form class="card-box" id="f-name" style="max-width:520px">
       <label for="cand">Ton nom ou pseudo</label>
       <input type="text" id="cand" maxlength="80" autocomplete="name" required style="margin:6px 0 14px">
-      <div id="handPick" hidden>
-        <label for="handSel">Main</label>
-        <select id="handSel" style="margin:6px 0 14px"></select>
-      </div>
       <button class="main" type="submit">Commencer</button>
     </form>
   </section>
@@ -74,6 +70,10 @@
         <div id="sliders"></div>
         <div class="preview" id="prev2"></div>
         <button id="clear">Tout remettre en fold</button>
+        <div class="size-q" id="sizeBox" hidden>
+          <label for="sizeIn" id="sizeQ"></label>
+          <input type="text" id="sizeIn" maxlength="300" placeholder="Ex. : 33 % du pot">
+        </div>
         <button class="main" id="rNext">Valider la range et continuer</button>
       </div>
     </div>
@@ -82,8 +82,8 @@
   <!-- 4. Envoi -->
   <section class="band" id="s-send" hidden>
     <div class="card-box" style="max-width:640px">
-      <h1>C'est terminé</h1>
-      <p class="sub">Tu as répondu à toutes les questions de la main. Ajoute un commentaire si tu veux, puis envoie tes réponses au coach.</p>
+      <h1>Main terminée</h1>
+      <p class="sub">Tu as répondu à toutes les questions de cette main. Ajoute un commentaire si tu veux, puis envoie tes réponses au coach.</p>
       <label for="cmt">Commentaire (facultatif)</label>
       <textarea id="cmt" rows="5" maxlength="3000" style="margin:6px 0 14px" placeholder="Une remarque sur la main ou sur tes réponses"></textarea>
       <button class="main" id="send">Envoyer mes réponses</button>
@@ -100,9 +100,9 @@
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=9"></script>
-<script src="js/hands.js?v=9"></script>
-<script src="js/poker.js?v=9"></script>
-<script src="js/app.js?v=9"></script>
+<script src="js/config.js?v=10"></script>
+<script src="js/hands.js?v=10"></script>
+<script src="js/poker.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>
