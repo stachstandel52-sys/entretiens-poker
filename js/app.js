@@ -58,7 +58,7 @@
     $('next').hidden = atQ;
     $('quiz').hidden = !atQ;
     if (atQ) {
-      const vq = qs[qi].ask === 'villain', who = hand.players.find(p => vq ? p.n === 'Vilain' : p.hero);
+      const vq = qs[qi].ask === 'villain', who = hand.players.find(p => vq ? p.n === 'Vilain' : p.hero);  // rangeOnly : question sans texte, directement la grille
       $('now').textContent = vq ? `Vilain (${who.p}) va parler.` : `Hero (${who.p}) : à toi de parler.`;
       buildQuiz();
     }
@@ -69,22 +69,23 @@
   function buildQuiz() {
     $('qNum').textContent = qs[qi].ask === 'villain' ? 'Le jeu de Vilain' : 'À toi de jouer';
     $('qPrompt').textContent = qs[qi].prompt;
-    const vq = qs[qi].ask === 'villain';
-    $('qText').hidden = vq;
-    $('qOk').textContent = vq ? 'Dessiner la stratégie de Vilain' : 'Valider ma décision';
-    $('qOk').disabled = !vq && !$('qDec').value.trim();
+    const vq = qs[qi].ask === 'villain', ro = vq || qs[qi].rangeOnly;
+    $('qText').hidden = ro;
+    $('qOk').textContent = vq ? 'Dessiner la stratégie de Vilain' : ro ? 'Dessiner ta stratégie' : 'Valider ma décision';
+    $('qOk').disabled = !ro && !$('qDec').value.trim();
   }
   $('qDec').addEventListener('input', buildQuiz);
   $('qOk').onclick = () => {
-    const vq = qs[qi].ask === 'villain', d = $('qDec').value.trim(); if (!d && !vq) return;
-    steps[qi] = vq ? { at: qs[qi].at, prompt: qs[qi].prompt, ask: 'villain' } : { at: qs[qi].at, prompt: qs[qi].prompt, decision: d.slice(0, 500), why: $('qWhy').value.trim().slice(0, 3000) };
+    const vq = qs[qi].ask === 'villain', ro = vq || qs[qi].rangeOnly, d = $('qDec').value.trim(); if (!d && !ro) return;
+    steps[qi] = ro ? { at: qs[qi].at, prompt: qs[qi].prompt, ask: vq ? 'villain' : 'range' } : { at: qs[qi].at, prompt: qs[qi].prompt, decision: d.slice(0, 500), why: $('qWhy').value.trim().slice(0, 3000) };
     if (qs[qi].range) startRange(); else nextQ();
   };
   function nextQ() {
     qi++;
     if (qi >= qs.length) { show('s-send'); scrollTo(0, 0); return; }
     $('qDec').value = ''; $('qWhy').value = '';
-    show('s-replay'); go(cur + 1);
+    // Deux questions au même moment (sa main, puis sa range) : on reste sur place.
+    show('s-replay'); go(qs[qi].at === qs[qi - 1].at ? cur : cur + 1);
     $('tbl').scrollIntoView({ block: 'start' });
   }
 

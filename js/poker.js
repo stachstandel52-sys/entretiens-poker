@@ -126,12 +126,21 @@
     const D = new Set((dead || []).map(c => c[0].toUpperCase() + c[1].toLowerCase()));
     const sum = {};
     String(text || '').split(',').forEach(t => {
-      const m = t.trim().match(/^([2-9TJQKA])([cdhs])([2-9TJQKA])([cdhs])\s*:\s*([\d.]+)$/i); if (!m) return;
-      const c1 = m[1].toUpperCase() + m[2], c2 = m[3].toUpperCase() + m[4];
-      if (D.has(c1) || D.has(c2)) return;
-      let a = m[1].toUpperCase(), b = m[3].toUpperCase(); if (RANKS.indexOf(a) > RANKS.indexOf(b)) [a, b] = [b, a];
-      const h = a === b ? a + b : a + b + (m[2] === m[4] ? 's' : 'o');
-      sum[h] = (sum[h] || 0) + Math.min(1, parseFloat(m[5]));
+      const add = (r1, s1, r2, s2, f) => {
+        const c1 = r1 + s1, c2 = r2 + s2; if (D.has(c1) || D.has(c2)) return;
+        let a = r1, b = r2; if (RANKS.indexOf(a) > RANKS.indexOf(b)) [a, b] = [b, a];
+        const h = a === b ? a + b : a + b + (s1 === s2 ? 's' : 'o');
+        sum[h] = (sum[h] || 0) + Math.min(1, f);
+      };
+      const m = t.trim().match(/^([2-9TJQKA])([cdhs])([2-9TJQKA])([cdhs])\s*:\s*([\d.]+)$/i);
+      if (m) { add(m[1].toUpperCase(), m[2].toLowerCase(), m[3].toUpperCase(), m[4].toLowerCase(), parseFloat(m[5])); return; }
+      // Format par main ("AA:0.5", "AKs", "AJo:0.25") : même fréquence pour chaque combo.
+      const g = t.trim().match(/^([2-9TJQKA])([2-9TJQKA])([so]?)\s*(?::\s*([\d.]+))?$/i); if (!g) return;
+      const a = g[1].toUpperCase(), b = g[2].toUpperCase(), k = (g[3] || '').toLowerCase(), f = g[4] != null ? parseFloat(g[4]) : 1, S = 'cdhs';
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        if (a === b) { if (j > i) add(a, S[i], b, S[j], f); }
+        else if ((k === 's' && i === j) || (k === 'o' && i !== j) || (!k)) add(a, S[i], b, S[j], f);
+      }
     });
     const w = {}; HANDS169.forEach(h => { w[h] = Math.min(1, (sum[h] || 0) / combos(h)); });
     return w;

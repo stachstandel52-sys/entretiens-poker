@@ -69,17 +69,17 @@
     const s = subs.find(x => x.id === id); if (!s) return;
     const h = handOf(s.hand_id), qs = h ? P.questions(h) : [], st = stepsOf(s), hh = h ? heroHand(h) : '';
     const blocks = st.map((t, k) => {
-      const q = qs.find(q => q.at === t.at) || qs[k] || {}, R = q.range;
-      let html = `<div class="step"><h3>${st.length > 1 ? 'Question ' + (k + 1) : 'Décision'}${t.ask === 'villain' ? ' · jeu de Vilain' : hh ? ' · ' + P.esc(hh) : ''}</h3>
+      const q = (qs[k] && qs[k].at === t.at ? qs[k] : qs.find(q => q.at === t.at)) || {}, R = q.range;
+      let html = `<div class="step"><h3>${st.length > 1 ? 'Question ' + (k + 1) : 'Décision'}${t.ask === 'villain' ? ' · jeu de Vilain' : t.ask === 'range' ? ' · sa range' : hh ? ' · ' + P.esc(hh) : ''}</h3>
         ${t.prompt ? `<p class="sub" style="margin:0 0 6px">${P.esc(t.prompt)}</p>` : ''}
-        ${t.ask === 'villain' ? '' : `<p><strong>Décision :</strong> ${P.esc(t.decision || '—')}</p>`}
-        ${t.size ? `<p><strong>Size de Vilain :</strong> ${P.esc(t.size)}</p>` : ''}
+        ${t.ask ? '' : `<p><strong>Décision :</strong> ${P.esc(t.decision || '—')}</p>`}
+        ${t.size ? `<p><strong>${t.ask === 'villain' ? 'Size de Vilain' : 'Sizes'} :</strong> ${P.esc(t.size)}</p>` : ''}
         ${t.why ? `<p style="white-space:pre-wrap"><strong>Pourquoi :</strong> ${P.esc(t.why)}</p>` : ''}`;
       if (R) {
         const O = R.options, n = O.length, sol = sols[R.solKey], cr = t.range || {};
         const W = R.W, tc = P.totals(cr, n, W), ts = sol ? P.totals(sol.range, n, W) : null, sc = sol ? (R.who === 'villain' ? P.overlap(cr, sol.range, n, W) : P.score(cr, sol.range, n, W)) : null;
         let fh = '';
-        if (sol && R.who === 'hero') { const f = P.freqs(sol.range, hh, n); fh = `<p><strong>HRC avec ${P.esc(hh)} :</strong> ${O.map((o, i) => `${P.esc(o.label)} ${Math.round(f[i])} %`).filter((x, i) => f[i] > 0).join(' · ')}</p>`; }
+        if (sol && R.who === 'hero') { const f = P.freqs(sol.range, hh, n); fh = `<p><strong>Solution avec ${P.esc(hh)} :</strong> ${O.map((o, i) => `${P.esc(o.label)} ${Math.round(f[i])} %`).filter((x, i) => f[i] > 0).join(' · ')}</p>`; }
         html += `${fh}<div class="head" style="margin-top:8px"><div><strong>${P.esc(R.title || 'Range')}</strong></div>
           ${sc != null ? `<div style="text-align:right;flex:0 0 auto"><div class="big">${sc.toFixed(0)} %</div><div class="sub" style="margin:0">${R.who === 'villain' ? 'recouvrement avec HRC' : 'proximité avec HRC'}</div></div>` : ''}</div>
           <div class="legend">${O.map(o => `<span><i style="--c:${o.color}"></i>${P.esc(o.label)}</span>`).join('')}</div>
@@ -101,7 +101,7 @@
       </div>`;
     const els = [...$('detail').querySelectorAll('.step')];
     st.forEach((t, k) => {
-      const q = qs.find(q => q.at === t.at) || qs[k] || {}, R = q.range; if (!R) return;
+      const q = (qs[k] && qs[k].at === t.at ? qs[k] : qs.find(q => q.at === t.at)) || {}, R = q.range; if (!R) return;
       const el = els[k], sol = sols[R.solKey];
       P.grid(el.querySelector('.gC'), R.options, () => t.range || {}, null, R.W);
       if (sol) P.grid(el.querySelector('.gS'), R.options, () => sol.range, null, R.W);
