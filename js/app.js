@@ -66,7 +66,7 @@
   $('next').onclick = () => go(cur + 1);
 
   function buildQuiz() {
-    $('qNum').textContent = qs.length > 1 ? `Question ${qi + 1} sur ${qs.length}` : 'À toi de jouer';
+    $('qNum').textContent = qs[qi].ask === 'villain' ? 'Le jeu de Vilain' : 'À toi de jouer';
     $('qPrompt').textContent = qs[qi].prompt;
     const vq = qs[qi].ask === 'villain';
     $('qText').hidden = vq;
