@@ -148,7 +148,7 @@
       const h = c.dataset.h, w = wt(W, h);
       if (W && !w) { c.style.background = ''; return; }
       const bg = cellBg(freqs(R, h, opts.length), opts);
-      c.style.background = w < 1 ? `linear-gradient(to top,transparent ${w * 100}%,#000a ${w * 100}%),${bg}` : bg;
+      c.style.background = w < 1 ? `linear-gradient(to top,transparent ${w * 100}%,var(--part) ${w * 100}%),${bg}` : bg;
     }); }
     if (onPaint) {
       let down = false;

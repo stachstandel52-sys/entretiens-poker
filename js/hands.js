@@ -102,5 +102,61 @@ window.HANDS = [
       { at: 15, prompt: 'Tu as payé au flop. Turn K♥, pot 74,8 BB. Vilain check.' },
       { at: 19, prompt: 'Tu as misé 11,7 BB au turn et Vilain a payé. River 8♦, pot 98,2 BB. Vilain check. Il te reste 34,2 BB.' }
     ]
+  },
+  {
+    id: 'pko-kjs-btn-squeeze',
+    title: 'K♣J♣ au BTN face au squeeze de la BB (PKO)',
+    context: 'Gravity · Road to Winamax Series 1 000 € · 250 € PKO · 100/200 ante 25 · 6 joueurs',
+    payouts: [],
+    bounties: [['Vilain (CO)', '160,5 €'], ['Hero (BTN)', '128,4 €'], ['BB', '107 €']],
+    payoutsNote: 'Bounties progressifs',
+    blinds: { sb: 0.5, bb: 1, ante: 0.125 },
+    // Reconstituée depuis les captures du replayer (montants affichés en BB, arrondis au dixième).
+    players: [
+      { n: 'Hero', p: 'BTN', s: 253.225, c: ['Kc', 'Jc'], hero: true },
+      { n: 'Joueur 1', p: 'SB', s: 99.725 },
+      { n: 'Joueur 2', p: 'BB', s: 100.525 },
+      { n: 'Joueur 3', p: 'UTG', s: 154.525 },
+      { n: 'Joueur 4', p: 'HJ', s: 208.125 },
+      { n: 'Vilain', p: 'CO', s: 158.025 }
+    ],
+    actions: [
+      { k: 'start', st: 'Préflop' },
+      { i: 3, k: 'f' }, { i: 4, k: 'f' },
+      { i: 5, k: 'r', to: 2 },
+      { i: 0, k: 'c', to: 2 },                          // 4 : question 1
+      { i: 1, k: 'f' },
+      { i: 2, k: 'r', to: 15 },
+      { i: 5, k: 'c', to: 15 },
+      { i: 0, k: 'c', to: 15 },                         // 8 : question 2
+      { k: 'street', st: 'Flop', cards: ['Th', 'Ad', 'Qd'] },
+      { i: 2, k: 'x' },
+      { i: 5, k: 'b', to: 14.8 },                       // 11 : question 3 (stratégie de Vilain)
+      { i: 0, k: 'c', to: 14.8 },                       // 12 : question 4
+      { i: 2, k: 'c', to: 14.8 },
+      { k: 'street', st: 'Turn', cards: ['Td'] },
+      { i: 2, k: 'x' },
+      { i: 5, k: 'b', to: 21.8 },
+      { i: 0, k: 'c', to: 21.8 },                       // 17 : question 5
+      { i: 2, k: 'f' },
+      { k: 'street', st: 'River', cards: ['6h'] },
+      { i: 5, k: 'ai', to: 106.3 }
+    ],
+    questions: [
+      { at: 4, prompt: 'UTG et HJ se couchent. Vilain open à 2 BB au CO. Tu es au BTN avec K♣J♣ et 253 BB ; Vilain a 158 BB.' },
+      { at: 8, prompt: 'Tu as call. La SB se couche, la BB (100 BB) squeeze à 15 BB et Vilain call. C’est à toi.' },
+      { at: 11, ask: 'villain', prompt: 'Flop T♥ A♦ Q♦, pot 46,3 BB, à trois. La BB check. Comment Vilain (CO) doit-il jouer sa range ici ?',
+        range: { who: 'villain', title: 'Stratégie flop de Vilain (après le check de la BB)', heading: 'Dessine la stratégie de Vilain au flop',
+          prompt: 'Dessine grossièrement ce que Vilain mise et ce qu’il check sur T♥ A♦ Q♦ après le check de la BB. La grille part de sa range de call face au squeeze : les mains grisées n’y sont pas.',
+          askSize: 'Quel size théorique pour Vilain quand il mise ?',
+          base: CO_CALL_VS_SQUEEZE,
+          options: [
+            { id: 'check', label: 'Check', color: '#2f9e57' },
+            { id: 'bet', label: 'Bet', color: '#b3203a' }
+          ] } },
+      { at: 12, prompt: 'Vilain mise 14,8 BB (un tiers du pot). C’est à toi, la BB parle encore après toi.' },
+      { at: 17, prompt: 'Tu as call et la BB aussi. Turn T♦, pot 90,7 BB. La BB check, Vilain mise 21,8 BB (un quart du pot).' },
+      { at: 21, prompt: 'La BB s’est couchée au turn. River 6♥, pot 134,2 BB. Vilain est all-in pour 106,3 BB. C’est à toi.' }
+    ]
   }
 ];

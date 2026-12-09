@@ -40,7 +40,7 @@
       const a = pr[i], b = pr[i + half];
       rows += `<tr><td>${i + 1}e</td><td>${cur$}${a.toLocaleString('fr-FR')}</td>${b != null ? `<td>${i + half + 1}e</td><td>${cur$}${b.toLocaleString('fr-FR')}</td>` : ''}</tr>`;
     }
-    $('ctx').innerHTML = `<div class="ctx-t"><strong>${P.esc(hand.context.split('·')[0].trim())}</strong><span>${P.esc(hand.context.split('·').slice(1).join('·').trim())}</span></div><table>${rows.replace('<td>1e</td>', '<td>1er</td>')}</table>${hand.payoutsNote ? `<div class="ctx-f">${P.esc(hand.payoutsNote)}</div>` : ''}`;
+    $('ctx').innerHTML = `<div class="ctx-t"><strong>${P.esc(hand.context.split('·')[0].trim())}</strong><span>${P.esc(hand.context.split('·').slice(1).join('·').trim())}</span></div>${rows ? `<table>${rows.replace('<td>1e</td>', '<td>1er</td>')}</table>` : ''}${hand.bounties ? `<table>${hand.bounties.map(b => `<tr><td>Bounty ${P.esc(b[0])}</td><td>${P.esc(b[1])}</td></tr>`).join('')}</table>` : ''}${hand.payoutsNote ? `<div class="ctx-f">${P.esc(hand.payoutsNote)}</div>` : ''}`;
     render = P.table($('tbl'), hand);
     qs = P.questions(hand); qi = 0; steps = [];
     show('s-replay'); go(0);
@@ -56,7 +56,11 @@
     const atQ = cur === stopAt();
     $('next').hidden = atQ;
     $('quiz').hidden = !atQ;
-    if (atQ) { $('now').textContent = 'Hero (' + hand.players[hand.actions[qs[qi].at].i].p + ') : à toi de parler.'; buildQuiz(); }
+    if (atQ) {
+      const vq = qs[qi].ask === 'villain', who = hand.players.find(p => vq ? p.n === 'Vilain' : p.hero);
+      $('now').textContent = vq ? `Vilain (${who.p}) va parler.` : `Hero (${who.p}) : à toi de parler.`;
+      buildQuiz();
+    }
   }
   $('prev').onclick = () => go(cur - 1);
   $('next').onclick = () => go(cur + 1);
@@ -64,12 +68,15 @@
   function buildQuiz() {
     $('qNum').textContent = qs.length > 1 ? `Question ${qi + 1} sur ${qs.length}` : 'À toi de jouer';
     $('qPrompt').textContent = qs[qi].prompt;
-    $('qOk').disabled = !$('qDec').value.trim();
+    const vq = qs[qi].ask === 'villain';
+    $('qText').hidden = vq;
+    $('qOk').textContent = vq ? 'Dessiner la stratégie de Vilain' : 'Valider ma décision';
+    $('qOk').disabled = !vq && !$('qDec').value.trim();
   }
   $('qDec').addEventListener('input', buildQuiz);
   $('qOk').onclick = () => {
-    const d = $('qDec').value.trim(); if (!d) return;
-    steps[qi] = { at: qs[qi].at, prompt: qs[qi].prompt, decision: d.slice(0, 500), why: $('qWhy').value.trim().slice(0, 3000) };
+    const vq = qs[qi].ask === 'villain', d = $('qDec').value.trim(); if (!d && !vq) return;
+    steps[qi] = vq ? { at: qs[qi].at, prompt: qs[qi].prompt, ask: 'villain' } : { at: qs[qi].at, prompt: qs[qi].prompt, decision: d.slice(0, 500), why: $('qWhy').value.trim().slice(0, 3000) };
     if (qs[qi].range) startRange(); else nextQ();
   };
   function nextQ() {
@@ -85,7 +92,7 @@
   function startRange() {
     const q = qs[qi].range, O = q.options;
     range = store.get(draftKey()) || {};
-    $('rTitle').textContent = q.who === 'villain' ? 'Dessine la range de Vilain' : 'Dessine ta range';
+    $('rTitle').textContent = q.heading || (q.who === 'villain' ? 'Dessine la range de Vilain' : 'Dessine ta range');
     $('rPrompt').textContent = q.prompt;
     // Rappel du spot : mini table figée au moment de la décision + résumé texte.
     const S = P.table($('tbl2'), hand)(stopAt());
@@ -95,7 +102,7 @@
     hand.players.forEach((p, i) => {
       if (i === hi || S.fold[i]) return;
       const t = S.tag[i];
-      li.push(`<li><strong>${P.esc(p.p)}</strong> (${P.esc(p.n)}) : ${t && !/^(SB|BB) /.test(t) ? P.esc(t) + ', reste ' + P.fmt(S.st[i]) + ' BB' : P.fmt(S.st[i] + S.bet[i]) + ' BB' + (S.bet[i] ? ' (blinde ' + P.fmt(S.bet[i]) + ' postée)' : '') + ', parle après toi'}</li>`);
+      li.push(`<li><strong>${P.esc(p.p)}</strong> (${P.esc(p.n)}) : ${t && !/^(SB|BB) /.test(t) ? P.esc(t) + ', reste ' + P.fmt(S.st[i]) + ' BB' : P.fmt(S.st[i] + S.bet[i]) + ' BB' + (S.bet[i] ? ' (blinde ' + P.fmt(S.bet[i]) + ' postée)' : '') + (qs[qi].ask === 'villain' && p.n === 'Vilain' ? ', à lui de parler' : ', parle après toi')}</li>`);
     });
     const folded = hand.players.filter((p, i) => S.fold[i]).map(p => p.p);
     if (folded.length) li.push(`<li>Couchés : ${folded.map(P.esc).join(', ')}</li>`);

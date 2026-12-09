@@ -53,7 +53,7 @@
   function renderList() {
     $('empty').hidden = subs.length > 0;
     $('list').innerHTML = subs.map(s => { const h = handOf(s.hand_id), st = stepsOf(s);
-      return `<li data-id="${s.id}" tabindex="0" class="${s.id === selId ? 'on' : ''}"><strong>${P.esc(s.candidate)}</strong><small>${date(s.created_at)} · ${P.esc(h ? h.title : s.hand_id)}</small><small>${st.length > 1 ? st.length + ' décisions' : 'Décision : ' + P.esc(String((st[0] && st[0].decision) || '—').slice(0, 60))}</small></li>`; }).join('');
+      return `<li data-id="${s.id}" tabindex="0" class="${s.id === selId ? 'on' : ''}"><strong>${P.esc(s.candidate)}</strong><small>${date(s.created_at)} · ${P.esc(h ? h.title : s.hand_id)}</small><small>${st.length > 1 ? st.length + ' questions' : 'Décision : ' + P.esc(String((st[0] && st[0].decision) || '—').slice(0, 60))}</small></li>`; }).join('');
   }
   $('list').addEventListener('click', e => { const li = e.target.closest('li'); if (li) { selId = li.dataset.id; renderList(); renderDetail(selId); } });
   $('list').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('li'); if (li) { selId = li.dataset.id; renderList(); renderDetail(selId); } } });
@@ -70,9 +70,9 @@
     const h = handOf(s.hand_id), qs = h ? P.questions(h) : [], st = stepsOf(s), hh = h ? heroHand(h) : '';
     const blocks = st.map((t, k) => {
       const q = qs.find(q => q.at === t.at) || qs[k] || {}, R = q.range;
-      let html = `<div class="step"><h3>${st.length > 1 ? 'Question ' + (k + 1) : 'Décision'}${hh ? ' · ' + P.esc(hh) : ''}</h3>
+      let html = `<div class="step"><h3>${st.length > 1 ? 'Question ' + (k + 1) : 'Décision'}${t.ask === 'villain' ? ' · jeu de Vilain' : hh ? ' · ' + P.esc(hh) : ''}</h3>
         ${t.prompt ? `<p class="sub" style="margin:0 0 6px">${P.esc(t.prompt)}</p>` : ''}
-        <p><strong>Décision :</strong> ${P.esc(t.decision || '—')}</p>
+        ${t.ask === 'villain' ? '' : `<p><strong>Décision :</strong> ${P.esc(t.decision || '—')}</p>`}
         ${t.size ? `<p><strong>Size de Vilain :</strong> ${P.esc(t.size)}</p>` : ''}
         ${t.why ? `<p style="white-space:pre-wrap"><strong>Pourquoi :</strong> ${P.esc(t.why)}</p>` : ''}`;
       if (R) {
