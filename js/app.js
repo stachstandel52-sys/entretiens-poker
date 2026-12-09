@@ -34,7 +34,8 @@
     $('hTitle').textContent = (queue.length > 1 ? `Main ${hi + 1} sur ${queue.length} · ` : '') + hand.title;
     $('cmt').value = ''; $('send').disabled = false;
     $('send').textContent = hi < queue.length - 1 ? 'Envoyer et passer à la main suivante' : 'Envoyer mes réponses';
-    $('hSub').textContent = `Blindes ${P.fmt(hand.blinds.sb)}/${P.fmt(hand.blinds.bb)} BB et ante ${hand.blinds.ante.toLocaleString('fr-FR', { maximumFractionDigits: 3 })} BB par joueur. Montants en BB.`;
+    $('hLvl').hidden = !hand.level; $('hLvl').textContent = hand.level || '';
+    $('hSub').textContent = (hand.blindsChips ? `Blindes ${hand.blindsChips} en jetons, soit ` : 'Blindes ') + ` ${P.fmt(hand.blinds.sb)}/${P.fmt(hand.blinds.bb)} BB et ante ${hand.blinds.ante.toLocaleString('fr-FR', { maximumFractionDigits: 3 })} BB par joueur. Montants en BB.`;
     const pr = hand.payouts, half = Math.ceil(pr.length / 2), cur$ = hand.currency || '';
     let rows = ''; for (let i = 0; i < half; i++) {
       const a = pr[i], b = pr[i + half];

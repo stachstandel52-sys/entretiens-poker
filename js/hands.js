@@ -54,6 +54,8 @@ window.HANDS = [
   {
     id: 'mtt-76s-bb-vs-sb',
     title: '7♣6♣ en BB face à l’open de SB (83 BB)',
+    level: 'Premier niveau',
+    blindsChips: '600/1 200, ante 150',
     context: 'MTT $1 500 GTD · Niveau 1 (600/1 200, ante 150) · 7 joueurs à la table',
     payouts: [],
     payoutsNote: 'Début de tournoi : loin des places payées.',
@@ -105,20 +107,22 @@ window.HANDS = [
   },
   {
     id: 'pko-kjs-btn-squeeze',
-    title: 'K♣J♣ au BTN face au squeeze de la BB (PKO)',
-    context: 'Gravity · Road to Winamax Series 1 000 € · 250 € PKO · 100/200 ante 25 · 6 joueurs',
+    title: 'K♣J♣ au BTN (PKO, 253 BB)',
+    level: 'Premier niveau',
+    blindsChips: '100/200, ante 25',
+    context: 'Gravity · Road to Winamax Series 1 000 € · 250 € PKO · premier niveau (100/200, ante 25) · 6 joueurs',
     payouts: [],
     bounties: [['Vilain (CO)', '160,5 €'], ['Hero (BTN)', '128,4 €'], ['BB', '107 €']],
     payoutsNote: 'Bounties progressifs',
     blinds: { sb: 0.5, bb: 1, ante: 0.125 },
     // Reconstituée depuis les captures du replayer (montants affichés en BB, arrondis au dixième).
     players: [
-      { n: 'Hero', p: 'BTN', s: 253.225, c: ['Kc', 'Jc'], hero: true },
+      { n: 'Hero', p: 'BTN', s: 253.225, c: ['Kc', 'Jc'], hero: true, ko: '128,4 €' },
       { n: 'Joueur 1', p: 'SB', s: 99.725 },
-      { n: 'Joueur 2', p: 'BB', s: 100.525 },
+      { n: 'Joueur 2', p: 'BB', s: 100.525, ko: '107 €' },
       { n: 'Joueur 3', p: 'UTG', s: 154.525 },
       { n: 'Joueur 4', p: 'HJ', s: 208.125 },
-      { n: 'Vilain', p: 'CO', s: 158.025 }
+      { n: 'Vilain', p: 'CO', s: 158.025, ko: '160,5 €' }
     ],
     actions: [
       { k: 'start', st: 'Préflop' },

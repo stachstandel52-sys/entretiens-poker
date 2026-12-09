@@ -90,7 +90,7 @@
         w.s.classList.toggle('out', S.fold[k]); w.s.classList.toggle('act', S.act === k);
         const cs = p.c ? p.c.map(cardHtml).join('') : (S.fold[k] ? '' : '<div class="card back"></div><div class="card back"></div>');
         const t = S.tag[k];
-        w.s.innerHTML = `<div class="hole">${cs}</div><div class="plate"><div class="nm">${esc(p.n)}</div><div class="st">${fmt(S.st[k])} BB</div><span class="ps">${esc(p.p)}</span></div><div class="tag${t.startsWith('All-in') ? ' ai' : ''}">${esc(t)}</div>`;
+        w.s.innerHTML = `<div class="hole">${cs}</div><div class="plate"><div class="nm">${esc(p.n)}</div><div class="st">${fmt(S.st[k])} BB</div>${p.ko ? `<div class="ko">KO ${esc(p.ko)}</div>` : ''}<span class="ps">${esc(p.p)}</span></div><div class="tag${t.startsWith('All-in') ? ' ai' : ''}">${esc(t)}</div>`;
         w.b.textContent = S.bet[k] ? fmt(S.bet[k]) : ''; w.b.style.display = S.bet[k] ? 'flex' : 'none';
       });
       pot.textContent = 'Pot : ' + fmt(S.pot + S.bet.reduce((x, y) => x + y, 0)) + ' BB';
