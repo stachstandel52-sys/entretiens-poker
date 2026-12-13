@@ -19,3 +19,5 @@
 #s-spot .tbl{max-width:860px;margin-left:auto;margin-right:auto}
 #ask,#corr{max-width:860px;margin:10px auto 0}
 .ctx table td{padding:1px 5px}
+.mixbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);max-width:520px}
+.half{color:var(--gold);font-weight:800}
