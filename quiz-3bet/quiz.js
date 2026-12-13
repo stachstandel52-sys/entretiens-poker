@@ -10,7 +10,10 @@
     { label: 'Petit 3-bet 4,5 bb', color: '#D32F2F' },
     { label: 'Jam', color: '#7B1FA2' }
   ];
-  const OK_MIN = 25;   // une action jouée à 25 % ou plus par la solution est acceptée
+  // Note par main : on compare la réponse (pure ou mix) à la solution, écart total = somme des |écarts| / 2.
+  // Écart <= 40 points : 1 point ; <= 65 : un demi-point ; au-delà : 0.
+  const grade = (m, f) => { const d = m.reduce((s, v, i) => s + Math.abs(v - f[i]), 0) / 2; return d <= 40 ? 1 : d <= 65 ? 0.5 : 0; };
+  const mark = p => p === 1 ? '✓' : p === 0.5 ? '½' : '✗';
   const show = id => ['s-name', 's-spot', 's-end'].forEach(s => $(s).hidden = s !== id);
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const frNum = x => String(x).replace('.', ',');
@@ -62,7 +65,10 @@
     $('sSub').textContent = `Blindes 0,5/1 bb, ante ${frNum(sp.ante)} bb. Stacks en bb. ` +
       (sp.mode === 'exploit' ? 'Version exploit : face à un pool de regs qui ne se défend pas assez.' : 'Réponds comme la théorie (sims HRC).');
     $('ctx').innerHTML = ctxBox(sp);
-    $('acts').innerHTML = ACT.map((a, i) => `<button data-a="${i}" style="--c:${a.color}">${i === 3 ? 'Jam (' + frNum(Math.round(sp.jam * 10) / 10) + ' bb)' : a.label}</button>`).join('');
+    const lab = i => i === 3 ? 'Jam (' + frNum(Math.round(sp.jam * 10) / 10) + ' bb)' : ACT[i].label;
+    $('acts').innerHTML = ACT.map((a, i) => `<button data-a="${i}" style="--c:${a.color}">${lab(i)}</button>`).join('') + `<button data-a="mix" style="--c:var(--gold)">Mix…</button>`;
+    $('mixRows').innerHTML = ACT.map((a, i) => `<div class="brow" style="--c:${a.color}"><span class="sw"></span><input type="range" min="0" max="100" step="5" data-i="${i}" aria-label="${P.esc(lab(i))}"><output></output></div>`).join('');
+    mixOpen(false);
     $('ask').hidden = false; $('corr').hidden = true;
     show('s-spot'); scrollTo(0, 0); nextHand();
   }
@@ -76,16 +82,38 @@
     $('aTxt').textContent = `L'opener (HJ) relance à 2 bb, c'est à toi au ${POS[sp.hero]} avec ${cards.map(c => c.replace('T', '10')).join(' ')}. Que fais-tu ?`;
   }
 
+  function answer(m) {
+    const sp = spots[si], it = sp.hands[hi], pts = grade(m, it.f);
+    const rec = { spot: sp.id, hand: it.h, cards: it._cards, m, f: it.f, pts };
+    cur.push(rec); items.push(rec);
+    hi++; mixOpen(false);
+    if (hi < sp.hands.length) nextHand(); else correction();
+  }
   $('acts').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const sp = spots[si], it = sp.hands[hi], a = +b.dataset.a;
-    const best = it.f.indexOf(Math.max(...it.f));
-    const ok = it.f[a] >= OK_MIN || a === best;
-    const rec = { spot: sp.id, hand: it.h, cards: it._cards, choice: a, f: it.f, ok };
-    cur.push(rec); items.push(rec);
-    hi++;
-    if (hi < sp.hands.length) nextHand(); else correction();
+    if (b.dataset.a === 'mix') { mixOpen($('mix').hidden); return; }
+    const m = [0, 0, 0, 0]; m[+b.dataset.a] = 100; answer(m);
   });
+
+  // --- Mix : quatre curseurs qui restent à 100 % au total ---
+  let mix = [50, 0, 50, 0];
+  function mixOpen(on) {
+    $('mix').hidden = !on; if (!on) return;
+    mix = [0, 0, 0, 0]; mix[0] = 50; mix[2] = 50; mixDraw();
+  }
+  function mixDraw() {
+    [...$('mixRows').querySelectorAll('input')].forEach((s, i) => { s.value = mix[i]; s.nextElementSibling.textContent = mix[i] + ' %'; });
+    $('mixBar').innerHTML = mix.map((v, i) => v > 0 ? `<i style="width:${v}%;background:${ACT[i].color}"></i>` : '').join('');
+  }
+  $('mixRows').addEventListener('input', e => {
+    const s = e.target; if (s.type !== 'range') return;
+    const i = +s.dataset.i, val = +s.value, others = mix.map((x, j) => j === i ? 0 : x), sumO = others.reduce((a, b) => a + b, 0), rest = 100 - val;
+    const nv = mix.map((x, j) => j === i ? val : (sumO > 0 ? others[j] / sumO * rest : (j === (i === 0 ? 2 : 0) ? rest : 0)));
+    const r = nv.map(x => Math.round(x / 5) * 5), diff = 100 - r.reduce((a, b) => a + b, 0);
+    if (diff) { const k = r.findIndex((x, j) => j !== i && x + diff >= 0); r[k >= 0 ? k : i] += diff; }
+    mix = r; mixDraw();
+  });
+  $('mixOk').onclick = () => answer(mix.slice());
 
   function fbar(f) {
     return `<div class="fbar">${f.map((v, i) => v > 0 ? `<i style="width:${v}%;background:${ACT[i].color}"></i>` : '').join('')}</div>
@@ -93,11 +121,11 @@
   }
 
   function correction() {
-    const sp = spots[si], n = cur.filter(r => r.ok).length;
+    const sp = spots[si], n = cur.reduce((t, r) => t + r.pts, 0);
     $('ask').hidden = true; $('corr').hidden = false;
-    $('cTitle').textContent = `Correction : ${n} sur ${cur.length}`;
+    $('cTitle').textContent = `Correction : ${frNum(n)} sur ${cur.length}`;
     $('cTab').innerHTML = `<tr><th>Main</th><th>Ta réponse</th><th>Solution</th><th></th></tr>` + cur.map(r =>
-      `<tr><td><span class="cards">${r.cards.map(P.cardHtml).join('')}</span></td><td>${ACT[r.choice].label}</td><td>${fbar(r.f)}</td><td class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✗'}</td></tr>`).join('');
+      `<tr><td><span class="cards">${r.cards.map(P.cardHtml).join('')}</span></td><td>${fbar(r.m)}</td><td>${fbar(r.f)}</td><td class="${r.pts === 1 ? 'good' : r.pts ? 'half' : 'bad'}">${mark(r.pts)}</td></tr>`).join('');
     $('cLeg').innerHTML = ACT.map(o => `<span><i style="--c:${o.color}"></i>${P.esc(o.label)}</span>`).join('');
     P.grid($('cGrid'), ACT.map(a => ({ color: a.color })), () => sp.range, null);
     $('cGrid').classList.add('ro');
@@ -108,18 +136,18 @@
   $('cNext').onclick = () => { si++; if (si < spots.length) startSpot(); else finish(); };
 
   function finish() {
-    const n = items.filter(r => r.ok).length;
-    $('eScore').textContent = `${n} / ${items.length}`;
-    const by = {}; items.forEach(r => { const s = spots.find(x => x.id === r.spot), k = s.stageLabel; by[k] = by[k] || [0, 0]; by[k][1]++; if (r.ok) by[k][0]++; });
-    $('eDetail').textContent = Object.keys(by).map(k => `${k} : ${by[k][0]}/${by[k][1]}`).join(' · ');
+    const n = items.reduce((t, r) => t + r.pts, 0);
+    $('eScore').textContent = `${frNum(n)} / ${items.length}`;
+    const by = {}; items.forEach(r => { const s = spots.find(x => x.id === r.spot), k = s.stageLabel; by[k] = by[k] || [0, 0]; by[k][1]++; by[k][0] += r.pts; });
+    $('eDetail').textContent = Object.keys(by).map(k => `${k} : ${frNum(by[k][0])}/${by[k][1]}`).join(' · ') + '. Une main compte 1 point si ta réponse est à 40 points ou moins de la solution (ex. l’action jouée à 60 % ou plus), ½ point jusqu’à 65.';
     $('send').disabled = false; $('sent').hidden = true; $('sendErr').hidden = true;
     show('s-end'); scrollTo(0, 0);
   }
 
   $('send').onclick = async () => {
     const btn = $('send'); btn.disabled = true; $('sendErr').hidden = true;
-    const answers = { v: 'q3b', section, score: items.filter(r => r.ok).length, total: items.length,
-      items: items.map(r => ({ s: r.spot, h: r.hand, c: r.cards, a: r.choice, f: r.f, ok: r.ok })), comment: $('cmt').value.trim().slice(0, 3000) };
+    const answers = { v: 'q3b', section, score: items.reduce((t, r) => t + r.pts, 0), total: items.length,
+      items: items.map(r => ({ s: r.spot, h: r.hand, c: r.cards, m: r.m, f: r.f, pts: r.pts })), comment: $('cmt').value.trim().slice(0, 3000) };
     const { error } = await sb.from('submissions').insert({ candidate: cand.slice(0, 80), hand_id: 'q3b-' + section, answers });
     if (error) { $('sendErr').textContent = 'Envoi impossible : ' + error.message + '. Réessaie dans un instant.'; $('sendErr').hidden = false; btn.disabled = false; return; }
     $('sent').hidden = false;
