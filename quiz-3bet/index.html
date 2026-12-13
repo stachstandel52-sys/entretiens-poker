@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz : le petit 3-bet 4,5 bb</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=14">
+<link rel="stylesheet" href="quiz.css?v=1">
+</head>
+<body>
+<main>
+  <!-- 1. Nom + choix du quiz -->
+  <section class="band" id="s-name">
+    <h1>Quiz : le petit 3-bet 4,5 bb</h1>
+    <p class="sub">Un joueur ouvre à 2 bb, tout le monde passe jusqu'à toi. Pour chaque main, choisis ton action : fold, call, petit 3-bet à 4,5 bb ou jam. Cinq mains par situation, à plusieurs stades du tournoi. La correction s'affiche après chaque situation, et tes réponses sont envoyées au coach à la fin.</p>
+    <form class="card-box" id="f-name" style="max-width:560px">
+      <label for="cand">Ton nom ou pseudo</label>
+      <input type="text" id="cand" maxlength="80" autocomplete="name" required style="margin:6px 0 14px">
+      <fieldset class="pickq">
+        <legend>Quel quiz ?</legend>
+        <label><input type="radio" name="sec" value="theorie" checked> <span><strong>Ranges théoriques</strong> · 8 situations, 40 mains</span></label>
+        <label><input type="radio" name="sec" value="exploit"> <span><strong>Ranges exploit</strong> · 6 situations, 30 mains</span></label>
+        <label><input type="radio" name="sec" value="tout"> <span><strong>Les deux</strong> · 14 situations, 70 mains</span></label>
+      </fieldset>
+      <button class="main" type="submit">Commencer</button>
+    </form>
+  </section>
+
+  <!-- 2. Une situation -->
+  <section class="band" id="s-spot" hidden>
+    <div class="head">
+      <div>
+        <p class="lvl" id="sMode"></p>
+        <h1 id="sTitle"></h1>
+        <p class="sub" id="sSub"></p>
+      </div>
+      <aside class="ctx" id="ctx"></aside>
+    </div>
+    <div class="tbl" id="tbl"></div>
+    <div class="card-box" id="ask">
+      <h2 id="aNum"></h2>
+      <p class="sub" id="aTxt" style="margin-bottom:10px"></p>
+      <div class="acts" id="acts"></div>
+    </div>
+    <div class="card-box" id="corr" hidden>
+      <h2 id="cTitle">Correction</h2>
+      <table class="ctab" id="cTab"></table>
+      <p class="sub" style="margin:14px 0 6px">La range complète de la situation :</p>
+      <div class="legend" id="cLeg"></div>
+      <div class="ro" id="cGrid"></div>
+      <div class="ctl" style="margin-top:16px"><button class="main" id="cNext">Situation suivante ▶</button></div>
+    </div>
+  </section>
+
+  <!-- 3. Fin -->
+  <section class="band" id="s-end" hidden>
+    <div class="card-box" style="max-width:640px">
+      <h1>Quiz terminé</h1>
+      <p class="big" id="eScore"></p>
+      <p class="sub" id="eDetail"></p>
+      <label for="cmt">Commentaire pour le coach (facultatif)</label>
+      <textarea id="cmt" rows="4" maxlength="3000" style="margin:6px 0 14px" placeholder="Une main qui t'a surpris, une question…"></textarea>
+      <button class="main" id="send">Envoyer mes réponses au coach</button>
+      <p class="err" id="sendErr" hidden></p>
+      <p id="sent" hidden><strong>Envoyé, merci !</strong> Tu peux fermer cette page ou recommencer.</p>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../js/config.js?v=14"></script>
+<script src="../js/poker.js?v=14"></script>
+<script src="data.js?v=1"></script>
+<script src="quiz.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+/* Quiz petit 3-bet : ajouts au style des entretiens (../css/style.css). */
+.pickq{border:0;padding:0;margin:0 0 16px;display:grid;gap:8px}
+.pickq legend{font-weight:600;margin-bottom:6px}
+.pickq label{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.pickq label:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.acts button{min-height:54px;border-left:8px solid var(--c)}
+.acts button:hover{filter:brightness(1.06)}
+.ctab{border-collapse:collapse;width:100%;font-size:15px}
+.ctab th,.ctab td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ctab th{color:var(--mute);font-weight:600;font-size:13px}
+.good{color:#2E7D32;font-weight:800}.bad{color:var(--red);font-weight:800}
+.fbar{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--off)}
+.fbar i{display:block;height:100%}
+.ftx{font-size:12px;color:var(--mute);margin-top:2px}
+.cards{display:inline-flex;gap:3px}
+.cards .card{width:28px;height:40px;font-size:14px}
+.score-row td:last-child{font-variant-numeric:tabular-nums}
+#s-spot .tbl{max-width:860px;margin-left:auto;margin-right:auto}
+#ask,#corr{max-width:860px;margin:10px auto 0}
+.ctx table td{padding:1px 5px}
