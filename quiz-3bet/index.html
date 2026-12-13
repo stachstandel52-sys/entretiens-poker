@@ -7,14 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css?v=14">
-<link rel="stylesheet" href="quiz.css?v=2">
+<link rel="stylesheet" href="quiz.css?v=3">
 </head>
 <body>
 <main>
   <!-- 1. Nom + choix du quiz -->
   <section class="band" id="s-name">
     <h1>Quiz : le petit 3-bet 4,5 bb</h1>
-    <p class="sub">Un joueur ouvre à 2 bb, tout le monde passe jusqu'à toi. Pour chaque main, choisis ton action : fold, call, petit 3-bet à 4,5 bb ou jam, ou un mix entre plusieurs actions. Cinq mains par situation, à plusieurs stades du tournoi. La correction s'affiche après chaque situation, et tes réponses sont envoyées au coach à la fin.</p>
+    <p class="sub">Un joueur ouvre à 2 bb, tout le monde passe jusqu'à toi. Pour chaque main, choisis ton action : fold, call, petit 3-bet à 4,5 bb ou jam. Si tu mixes, coche deux actions. Cinq mains à la fois par situation, à plusieurs stades du tournoi. La correction s'affiche après chaque situation, et tes réponses sont envoyées au coach à la fin.</p>
     <form class="card-box" id="f-name" style="max-width:560px">
       <label for="cand">Ton nom ou pseudo</label>
       <input type="text" id="cand" maxlength="80" autocomplete="name" required style="margin:6px 0 14px">
@@ -40,15 +40,10 @@
     </div>
     <div class="tbl" id="tbl"></div>
     <div class="card-box" id="ask">
-      <h2 id="aNum"></h2>
+      <h2>Tes 5 mains</h2>
       <p class="sub" id="aTxt" style="margin-bottom:10px"></p>
-      <div class="acts" id="acts"></div>
-      <div class="mixbox" id="mix" hidden>
-        <p class="sub" style="margin:0 0 8px">Règle ton mix (le total reste à 100 %) :</p>
-        <div id="mixRows"></div>
-        <div class="fbar" id="mixBar" style="margin:10px 0"></div>
-        <button class="main" id="mixOk">Valider ce mix</button>
-      </div>
+      <div id="hands"></div>
+      <button class="main" id="aOk" disabled style="margin-top:14px">Valider et voir la correction</button>
     </div>
     <div class="card-box" id="corr" hidden>
       <h2 id="cTitle">Correction</h2>
@@ -78,6 +73,6 @@
 <script src="../js/config.js?v=14"></script>
 <script src="../js/poker.js?v=14"></script>
 <script src="data.js?v=1"></script>
-<script src="quiz.js?v=2"></script>
+<script src="quiz.js?v=3"></script>
 </body>
 </html>
