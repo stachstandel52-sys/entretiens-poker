@@ -59,7 +59,8 @@
   }
 
   // Ancien format (une action, ok) ou nouveau (mix m, points pts).
-  const ans = r => r.m || [0, 1, 2, 3].map(i => i === r.a ? 100 : 0);
+  const ans = r => r.sel ? [0, 1, 2, 3].map(i => r.sel.includes(i) ? 100 / r.sel.length : 0) : (r.m || [0, 1, 2, 3].map(i => i === r.a ? 100 : 0));
+  const ansTxt = r => r.sel ? r.sel.map(i => ACT[i].label).join(' + ') : null;
   const pts = r => r.pts != null ? r.pts : (r.ok ? 1 : 0);
   function detail(id) {
     const s = subs.find(x => x.id === id); if (!s) return;
@@ -69,7 +70,7 @@
     $('detail').innerHTML = `<div class="card-box"><h2>${P.esc(s.candidate)}</h2><p class="sub">${date(s.created_at)} · score ${String(a.score).replace('.', ',')}/${a.total}</p>
       ${Object.keys(groups).map(k => { const g = groups[k], n = fr(g.reduce((t, r) => t + pts(r), 0));
         return `<div class="step"><h3>${P.esc(spotName(k))} · ${n}/${g.length}</h3><table class="ctab"><tr><th>Main</th><th>Réponse</th><th>Solution</th><th></th></tr>
-          ${g.map(r => `<tr><td><span class="cards">${(r.c || []).map(P.cardHtml).join('')}</span></td><td>${fbar(ans(r))}</td><td>${fbar(r.f)}</td><td class="${pts(r) === 1 ? 'good' : pts(r) ? 'half' : 'bad'}">${pts(r) === 1 ? '✓' : pts(r) ? '½' : '✗'}</td></tr>`).join('')}</table></div>`; }).join('')}
+          ${g.map(r => `<tr><td><span class="cards">${(r.c || []).map(P.cardHtml).join('')}</span></td><td>${ansTxt(r) || fbar(ans(r))}</td><td>${fbar(r.f)}</td><td class="${pts(r) === 1 ? 'good' : pts(r) ? 'half' : 'bad'}">${pts(r) === 1 ? '✓' : pts(r) ? '½' : '✗'}</td></tr>`).join('')}</table></div>`; }).join('')}
       ${a.comment ? `<p style="margin-top:14px;white-space:pre-wrap"><strong>Commentaire :</strong> ${P.esc(a.comment)}</p>` : ''}
       <div class="ctl" style="margin-top:14px"><button id="del">Supprimer cette réponse</button></div></div>`;
     let armed = false;

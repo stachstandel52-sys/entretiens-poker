@@ -24,4 +24,4 @@ Quiz sur les ranges du doc « Réaction de l'opener face au petit 3-bet 4,5 bb �
 
 - **Élèves :** `https://stachstandel52-sys.github.io/entretiens-poker/quiz-3bet/`
 - **Coach :** `https://stachstandel52-sys.github.io/entretiens-poker/quiz-3bet/coach.html` (email + mot de passe, ou lien par email)
-- Données : `quiz-3bet/data.js`, générées depuis les exports HRC (réponse pure ou mix ; 1 point si l’écart total avec la solution est de 40 points ou moins, ½ jusqu’à 65).
+- Données : `quiz-3bet/data.js`, générées depuis les exports HRC (5 mains à la fois, une ou deux actions cochées par main ; 1 point si l’élève coche exactement les actions jouées à 25 % ou plus par la solution, ½ s’il en a au moins une).
