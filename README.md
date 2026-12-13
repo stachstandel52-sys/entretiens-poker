@@ -17,3 +17,11 @@ Trainer du probe turn de la BB (40bb, flop check-check, vs BU et vs LJ, 145 flop
 
 - **Page :** `https://stachstandel52-sys.github.io/entretiens-poker/probe-turn/`
 - Données : `probe-turn/data/<POS>_<flop>.json`, générées par `build_trainer.py` (dossier `D:\Claude\Turn Raise IP\probe\trainer`).
+
+## Quiz petit 3-bet 4,5 bb
+
+Quiz sur les ranges du doc « Réaction de l'opener face au petit 3-bet 4,5 bb » : le joueur entre son nom, choisit ranges théoriques, exploit ou les deux, puis répond main par main (fold, call, petit 3-bet 4,5, jam) sur 2 situations (BTN 61 vs open HJ 16,5 ; CO 16,5 vs open HJ 25) et 4 stades (mid-game, bulle, demi, TF). Correction après chaque situation ; les réponses vont dans la table `submissions` (`hand_id` = `q3b-theorie`, `q3b-exploit` ou `q3b-tout`).
+
+- **Élèves :** `https://stachstandel52-sys.github.io/entretiens-poker/quiz-3bet/`
+- **Coach :** `https://stachstandel52-sys.github.io/entretiens-poker/quiz-3bet/coach.html` (email + mot de passe, ou lien par email)
+- Données : `quiz-3bet/data.js`, générées depuis les exports HRC (une action jouée à 25 % ou plus par la solution est acceptée).
