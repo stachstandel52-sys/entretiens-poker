@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css?v=14">
-<link rel="stylesheet" href="quiz.css?v=4">
+<link rel="stylesheet" href="quiz.css?v=5">
 </head>
 <body>
 <main>
@@ -72,56 +72,47 @@
   <!-- 4. Récap du coaching -->
   <section class="band" id="s-recap" hidden>
     <div class="card-box recap">
-      <h1>Récap du coaching : le petit 3-bet 4,5 bb (vanilla)</h1>
-
-      <h2>1. Pourquoi ce travail : le pool</h2>
+      <h1>Récap</h1>
+      <h2>1. Le pool</h2>
       <ul>
-        <li>C’est un spot que le pool joue mal. C’est une ligne très rentable pour le 3-bettor (environ +0,7 bb par petit 3-bet bluff contre les regs, agressifs comme passifs) : si on le sait, les autres regs le savent aussi.</li>
-        <li><strong>Le défenseur.</strong> Fish : fold très peu, call beaucoup, 4-bet jam très peu. Reg passif : ne 4-bet jam pas assez et call trop, surtout sous ICM. Reg agressif : ne call pas assez, sauf en hard ICM où il call trop ; 4-bet jam correctement et fold trop, sauf en hard ICM. Les trois profils ne s’adaptent pas assez au stade du tournoi.</li>
-        <li><strong>Le 3-bettor.</strong> Le reg agressif est le seul profil qui semble au-dessus des fréquences de la GTO, mais lui non plus ne s’adapte pas suffisamment aux stades. Notre travail de défense ne s’applique donc que contre le reg agressif.</li>
-        <li>Gros stack reg agressif : il 3-bet petit environ 7 % à tous les stades, sa range ne suit pas le tournoi. À la bulle, il faut jouer proche de la théorie (~10 %). En TF, on peut soft exploit.</li>
-        <li><strong>Premières conclusions.</strong> Le pool de regs ne se défend pas assez bien face au petit 3-bet : il fold trop (sauf en hard ICM, où la défense n’est pas assez agressive). Il faut savoir bien se défendre contre les regs agressifs : on va subir ce spot de plus en plus. Contre tous les profils qui ne sont pas des regs agressifs, on peut massivement overfold sans problème.</li>
+        <li>Le pool de regs fold trop face au petit 3-bet. Contre tous les profils qui ne sont pas des regs agressifs, on peut massivement overfold.</li>
+        <li>Le gros stack reg agressif 3-bet petit ~7 % à tous les stades. À la bulle, on joue proche de la théorie ; en TF, on peut soft exploit.</li>
       </ul>
-
-      <h2>2. Comment 3-bet : théorie et exploit</h2>
+      <h2>2. Comment 3-bet</h2>
       <ul>
-        <li>Gros stack qui 3-bet un short : le short fold trop, sauf à la bulle. Là, il défend plus en call qu’en jam, ce qui rend nos 3-bets résilients. Mais exit les mains de polarité ICM comme Q2s et Q3s : on choisit des mains qui peuvent faire top pair, on cherche dans les bottoms de range et on construit différemment.</li>
-        <li>À la bulle, on augmente tout de même nos fréquences de 3-bet (défense pas assez agressive du short), avec des mains qui peuvent faire des top paires fortes, et on conserve la dépolarisation de notre range de value.</li>
-        <li><strong>Pourquoi le soft exploit ?</strong> Il rend EV− les erreurs de nos adversaires sans qu’ils puissent s’adapter à nous, c’est facile à appliquer, et on sera capable de l’exécuter sous haute pression financière. Désavantage : un coût en EV direct par rapport à un hard exploit.</li>
+        <li>Gros stack contre short à la bulle : des mains qui peuvent faire top pair forte, pas des Q2s/Q3s.</li>
+        <li>Soft exploit plutôt que hard exploit : il rend les erreurs adverses EV−, il est facile à appliquer et il tient sous pression.</li>
       </ul>
-
-      <h2>3. La défense théorique : call ou jam</h2>
+      <h2>3. Défendre : le risk premium décide</h2>
       <ul>
-        <li>Plus le risk premium monte, plus le call disparaît.</li>
-        <li>Plus le 3-bet est polarisé, plus on préfère jouer en 4-bet jam.</li>
-        <li>Couvrir le short sous ICM permet de développer une range de call, si on a un écart de risk premium suffisamment important.</li>
-        <li>Si l’écart de RP entre le 3-bettor et nous est en notre faveur et significatif, on peut call. Sinon, on joue en 4-bet jam ou fold.</li>
-        <li>Simplifier : si le call ne représente que 20 % de la défense, on passe tous nos calls dans le jam. La stratégie de call disparaît à la bulle et en TF pour les shorts, et en demi pour le short vs short et le mid vs short.</li>
+        <li>Plus le risk premium monte, plus le call disparaît : bulle et TF pour les shorts, demi pour le short vs short.</li>
+        <li>Écart de risk premium en notre faveur et significatif → on peut call. Sinon : jam ou fold.</li>
+        <li>Plus le 3-bet est polarisé, plus on joue en 4-bet jam.</li>
       </ul>
-
-      <h2>4. La composition des ranges</h2>
+      <h2>4. Face à un 3-bettor qui se dépolarise</h2>
       <ul>
-        <li>Plus il y a d’ICM, plus les ranges sont polarisées, sauf quand on est gros stack contre un short : là, c’est tout l’inverse.</li>
-        <li>En hard ICM, le gros stack ne jamme plus rien : JJ, TT, AKo et AQo passent en petit 3-bet puis call du jam. Il garde le contrôle en cas d’all-in multiway et peut fold le bottom de sa value range. D’où des mains comme A3o, A2o ou Q2s dans sa range de 3-bet. En pratique, on continue à se faire call OOP dans ces situations de hard ICM.</li>
-        <li>Beaucoup de gros stacks se dépolarisent avec ce sizing, même en soft ICM. Si le 3-bettor se dépolarise, on doit VPIP plus, et moins agressivement : d’où l’intérêt de développer des stratégies de call. Contre les regs agressifs, avec des mains moyennes, le call rapporte environ 3 bb de plus que le fold.</li>
+        <li>Beaucoup de gros stacks se dépolarisent avec ce sizing : on VPIP plus, et moins agressivement.</li>
+        <li>Contre les regs agressifs, le call avec les mains moyennes rapporte ~3 bb de plus que le fold.</li>
       </ul>
-
-      <h2>5. Défendre face au petit 3-bet d’un short</h2>
+      <h2>5. Les règles de défense</h2>
       <ul>
-        <li><strong>JJ+, AKo, AQo : jam.</strong></li>
-        <li>Short face au gros stack : 99+, AQo+, AQs+ en jam pur à tous les stades. À la bulle et en TF, le call disparaît : jam ou fold.</li>
-        <li>AA n’est pas un jam automatique : selon le spot, on le call jusqu’à 80-97 % du temps, surtout short face au gros stack hors bulle et TF.</li>
-        <li>Low Ax suited ou pocket pairs pour jammer ? C’est la polarité du 3-bettor qui tranche : on combat le feu par le feu. Range de 3-bet très polarisée → range de 4-bet polarisée ⇒ Axs &gt; petites paires.</li>
-        <li>AJs, KQs, petites paires : call quand le call existe (risk premium modéré ou 3-bet dépolarisé) : ils dominent ses bluffs.</li>
-        <li>Mains offsuit : on ne garde que les meilleures. Beaucoup de fold.</li>
+        <li>JJ+, AKo, AQo : jam.</li>
+        <li>Short face au gros stack : 99+, AQo+, AQs+ en jam pur. Bulle et TF : jam ou fold.</li>
+        <li>AA n’est pas un jam automatique.</li>
+        <li>Axs avant les petites paires pour jammer. AJs, KQs, petites paires : call quand le call existe.</li>
       </ul>
-
-      <h2>6. Soft exploits (uniquement contre le reg agressif)</h2>
+      <h2>6. Similitudes en PKO (reg agressif)</h2>
       <ul>
-        <li>Short qui open face au gros stack à l’ITM : plus de call. Les Ax suited, Kx suited, J9s et T8s du fold passent en call.</li>
-        <li>Short qui open face au gros stack en TF : aucun call, on jamme toutes les mains EV+ (66+, ATs+, KTs+, QJs, AQo+ en jam pur).</li>
-        <li>Gros stack qui open face au short (ITM et TF) : plus de call qu’en théorie ; en TF, KTs en jam.</li>
+        <li>Opener couvert : il joue comme en vanilla à tous les stades, on l’exploite pareil.</li>
+        <li>3-bettor short qu’on couvre : dès l’approche de la bulle, il réagit pareil face au jam. On peut VPIP encore plus : plus de jams et plus de calls.</li>
       </ul>
+      <div class="small">
+        <h3>Soft exploits (uniquement contre le reg agressif)</h3>
+        <ul>
+          <li>Short qui open face au gros stack à l’ITM : les Ax suited, Kx suited, J9s et T8s du fold passent en call.</li>
+          <li>Short qui open face au gros stack en TF : aucun call, 66+, ATs+, KTs+, QJs, AQo+ en jam pur.</li>
+        </ul>
+      </div>
       <div class="ctl" style="margin-top:18px"><button class="main" id="rBack" type="button">◀ Retour</button></div>
     </div>
   </section>
@@ -129,7 +120,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../js/config.js?v=14"></script>
 <script src="../js/poker.js?v=14"></script>
-<script src="data.js?v=2"></script>
-<script src="quiz.js?v=4"></script>
+<script src="data.js?v=3"></script>
+<script src="quiz.js?v=5"></script>
 </body>
 </html>
