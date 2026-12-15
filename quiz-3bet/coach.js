@@ -5,7 +5,11 @@
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
   const ACT = [{ label: 'Fold', color: '#9aa39d' }, { label: 'Call', color: '#2E7D32' }, { label: 'Petit 3-bet', color: '#D32F2F' }, { label: 'Jam', color: '#7B1FA2' }];
   const spotOf = id => Q.spots.find(s => s.id === id);
-  const spotName = id => { const s = spotOf(id); return s ? `${s.mode === 'theorie' ? 'Théorie' : 'Exploit'} · ${s.stageLabel} · ${s.sit === 'A' ? 'BTN 61 vs HJ 16,5' : 'CO 16,5 vs HJ 25'}` : id; };
+  const POS = ['LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'], bb = x => String(x).replace('.', ',');
+  const spotName = id => { const s = spotOf(id); if (!s) return id;
+    const who = s.kind === 'def' ? `${POS[s.hero]} ${bb(s.stacks[s.hero])} vs 3-bet ${POS[s.tb]} ${bb(s.stacks[s.tb])}` : (s.sit === 'A' ? 'BTN 61 vs HJ 16,5' : 'CO 16,5 vs HJ 25');
+    return `${s.kind === 'def' ? 'Défense' : '3-bettor'} · ${s.mode === 'theorie' ? 'Théorie' : /^soft/.test(s.id) ? 'Soft exploit' : 'Exploit'} · ${s.stageLabel} · ${who}`; };
+  const SECL = { 'tb-theorie': '3-bettor théorie', 'tb-exploit': '3-bettor exploit', 'def-theorie': 'défense théorie', 'def-exploit': 'défense exploit', tout: 'tout le quiz', theorie: 'théorie (ancienne version)', exploit: 'exploit (ancienne version)' };
   const date = d => new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
   let subs = [], selId = null;
   $('mail').value = C.adminEmail;
@@ -46,7 +50,7 @@
     subs = data || [];
     $('empty').hidden = subs.length > 0;
     $('list').innerHTML = subs.map(s => { const a = s.answers || {};
-      return `<li data-id="${s.id}" tabindex="0" class="${s.id === selId ? 'on' : ''}"><strong>${P.esc(s.candidate)}</strong><small>${date(s.created_at)} · ${a.section === 'tout' ? 'théorie + exploit' : P.esc(a.section || '')}</small><small>Score ${String(a.score).replace('.', ',')}/${a.total} (${a.total ? Math.round(100 * a.score / a.total) : 0} %)</small></li>`; }).join('');
+      return `<li data-id="${s.id}" tabindex="0" class="${s.id === selId ? 'on' : ''}"><strong>${P.esc(s.candidate)}</strong><small>${date(s.created_at)} · ${P.esc(SECL[a.section] || a.section || '')}</small><small>Score ${String(a.score).replace('.', ',')}/${a.total} (${a.total ? Math.round(100 * a.score / a.total) : 0} %)</small></li>`; }).join('');
     if (selId && subs.find(s => s.id === selId)) detail(selId); else $('detail').innerHTML = '<p class="sub">Choisis un élève dans la liste.</p>';
     stats();
   }
