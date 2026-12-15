@@ -15,7 +15,22 @@
   const solSet = f => { const s = f.map((v, i) => v >= 25 ? i : -1).filter(i => i >= 0); return s.length ? s : [f.indexOf(Math.max(...f))]; };
   const grade = (sel, f) => { const S = solSet(f), same = sel.length === S.length && sel.every(i => S.includes(i)); return same ? 1 : sel.some(i => S.includes(i)) ? 0.5 : 0; };
   const mark = p => p === 1 ? '✓' : p === 0.5 ? '½' : '✗';
-  const show = id => ['s-name', 's-spot', 's-end'].forEach(s => $(s).hidden = s !== id);
+  const show = id => ['s-name', 's-spot', 's-end', 's-recap'].forEach(s => $(s).hidden = s !== id);
+  // Sections du quiz : le 3-bettor (fold/call/petit 3-bet/jam) et l'opener face au petit 3-bet (fold/call/jam).
+  const SECS = [
+    { v: 'tb-theorie', t: 'Le 3-bettor : ranges théoriques' },
+    { v: 'tb-exploit', t: 'Le 3-bettor : ranges exploit' },
+    { v: 'def-theorie', t: 'L’opener face au petit 3-bet : défense théorique' },
+    { v: 'def-exploit', t: 'L’opener face au petit 3-bet : exploit et soft exploit' },
+    { v: 'tout', t: 'Tout le quiz' }
+  ];
+  const inSec = (s, sec) => sec === 'tout' || s.kind + '-' + s.mode === sec;
+  const actsOf = sp => sp.kind === 'def' ? [0, 1, 3] : [0, 1, 2, 3];
+  $('pick').innerHTML = SECS.map((x, k) => { const n = Q.spots.filter(s => inSec(s, x.v)).length;
+    return `<label><input type="radio" name="sec" value="${x.v}"${k ? '' : ' checked'}> <span><strong>${x.t}</strong> · ${n} situations, ${5 * n} mains</span></label>`; }).join('');
+  let back = 's-name';
+  document.querySelectorAll('.toRecap').forEach(b => b.onclick = () => { back = ['s-name', 's-spot', 's-end'].find(x => !$(x).hidden) || 's-name'; show('s-recap'); scrollTo(0, 0); });
+  $('rBack').onclick = () => { show(back); scrollTo(0, 0); };
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const frNum = x => String(x).replace('.', ',');
 
@@ -27,7 +42,7 @@
     cand = $('cand').value.trim(); if (!cand) return;
     store.set('cand', cand);
     section = document.querySelector('input[name=sec]:checked').value;
-    spots = Q.spots.filter(s => section === 'tout' || s.mode === section);
+    spots = Q.spots.filter(s => inSec(s, section));
     si = 0; items = [];
     startSpot();
   });
@@ -40,12 +55,19 @@
     let b = r(); while (b === a) b = r(); return [h[0] + a, h[1] + b];
   }
 
+  // Table : open 2 bb de l'opener ; en défense (kind def), le héros est l'opener et le 3-bettor relance à 4,5 bb.
   function spotHand(sp, cards) {
-    const h = sp.hero, idx = p => (p - h + 6) % 6;
+    const h = sp.hero, op = sp.op != null ? sp.op : 1, idx = p => (p - h + 6) % 6;
     const players = []; for (let k = 0; k < 6; k++) { const p = (h + k) % 6;
-      players.push({ n: p === h ? 'Toi' : (p === 1 ? 'Opener' : 'Joueur'), p: POS[p], s: sp.stacks[p], hero: p === h, c: p === h ? cards : null }); }
-    const actions = [{ k: 'start', st: 'Préflop' }, { i: idx(0), k: 'f' }, { i: idx(1), k: 'r', to: 2 }];
-    for (let p = 2; p < h; p++) actions.push({ i: idx(p), k: 'f' });
+      players.push({ n: p === h ? 'Toi' : (p === op ? 'Opener' : p === sp.tb ? '3-bettor' : 'Joueur'), p: POS[p], s: sp.stacks[p], hero: p === h, c: p === h ? cards : null }); }
+    const actions = [{ k: 'start', st: 'Préflop' }];
+    for (let p = 0; p < op; p++) actions.push({ i: idx(p), k: 'f' });
+    actions.push({ i: idx(op), k: 'r', to: 2 });
+    if (sp.kind === 'def') {
+      for (let p = op + 1; p < sp.tb; p++) actions.push({ i: idx(p), k: 'f' });
+      actions.push({ i: idx(sp.tb), k: 'r', to: 4.5 });
+      for (let p = sp.tb + 1; p < 6; p++) actions.push({ i: idx(p), k: 'f' });
+    } else for (let p = op + 1; p < h; p++) actions.push({ i: idx(p), k: 'f' });
     return { players, actions, blinds: { sb: 0.5, bb: 1, ante: sp.ante } };
   }
 
@@ -61,15 +83,18 @@
 
   function startSpot() {
     const sp = spots[si]; cur = [];
-    $('sMode').textContent = (sp.mode === 'theorie' ? 'Range théorique' : 'Range exploit') + ` · situation ${si + 1} sur ${spots.length}`;
+    const who = sp.kind === 'def' ? 'Défense de l’opener' : 'Le 3-bettor';
+    $('sMode').textContent = who + ' · ' + (sp.mode === 'theorie' ? 'range théorique' : (/^soft/.test(sp.id) ? 'soft exploit' : 'range exploit')) + ` · situation ${si + 1} sur ${spots.length}`;
     $('sTitle').textContent = sp.stageLabel + ' · ' + sp.title;
     $('sSub').textContent = `Blindes 0,5/1 bb, ante ${frNum(sp.ante)} bb. Stacks en bb. ` +
-      (sp.mode === 'exploit' ? 'Version exploit : face à un pool de regs qui ne se défend pas assez.' : 'Réponds comme la théorie (sims HRC).');
+      (sp.note || (sp.mode === 'exploit' ? 'Version exploit : face à un pool de regs qui ne se défend pas assez.' : 'Réponds comme la théorie (sims HRC).'));
     $('ctx').innerHTML = ctxBox(sp);
     P.table($('tbl'), spotHand(sp, null))(spotHand(sp, null).actions.length - 1);
     const lab = i => i === 3 ? 'Jam ' + frNum(Math.round(sp.jam * 10) / 10) : ACT[i].short;
-    $('aTxt').textContent = `L'opener (HJ) relance à 2 bb, c'est à toi au ${POS[sp.hero]}. Pour chaque main, coche ton action. Coche deux actions si tu mixes.`;
-    $('hands').innerHTML = sp.hands.map((it, k) => { it._cards = deal(it.h); return `<div class="hrow" data-k="${k}"><span class="cards">${it._cards.map(P.cardHtml).join('')}</span><div class="chips">${ACT.map((a, i) => `<button type="button" data-i="${i}" style="--c:${a.color}" aria-pressed="false">${lab(i)}</button>`).join('')}</div></div>`; }).join('');
+    $('aTxt').textContent = (sp.kind === 'def'
+      ? `Tu as ouvert à 2 bb au ${POS[sp.hero]}, le ${POS[sp.tb]} fait un petit 3-bet à 4,5 bb, les autres passent. Fold, call ou jam ?`
+      : `L'opener (${POS[sp.op != null ? sp.op : 1]}) relance à 2 bb, c'est à toi au ${POS[sp.hero]}.`) + ' Pour chaque main, coche ton action. Coche deux actions si tu mixes.';
+    $('hands').innerHTML = sp.hands.map((it, k) => { it._cards = deal(it.h); return `<div class="hrow" data-k="${k}"><span class="cards">${it._cards.map(P.cardHtml).join('')}</span><div class="chips">${actsOf(sp).map(i => `<button type="button" data-i="${i}" style="--c:${ACT[i].color}" aria-pressed="false">${lab(i)}</button>`).join('')}</div></div>`; }).join('');
     $('aOk').disabled = true;
     $('ask').hidden = false; $('corr').hidden = true;
     show('s-spot'); scrollTo(0, 0);
@@ -95,6 +120,10 @@
     return `<div class="fbar">${f.map((v, i) => v > 0 ? `<i style="width:${v}%;background:${ACT[i].color}"></i>` : '').join('')}</div>
       <div class="ftx">${f.map((v, i) => v > 0 ? `${ACT[i].label.replace(' 4,5 bb', '')} ${v} %` : '').filter(Boolean).join(' · ')}</div>`;
   }
+  // Ordre des actions affichées : en défense, pas de petit 3-bet ; Jam = 4-bet jam.
+  function actsLeg(sp) {
+    return actsOf(sp).map(i => `<span><i style="--c:${ACT[i].color}"></i>${P.esc(sp.kind === 'def' && i === 3 ? '4-bet jam' : ACT[i].label)}</span>`).join('');
+  }
 
   function correction() {
     const sp = spots[si], n = cur.reduce((t, r) => t + r.pts, 0);
@@ -102,8 +131,8 @@
     $('cTitle').textContent = `Correction : ${frNum(n)} sur ${cur.length}`;
     $('cTab').innerHTML = `<tr><th>Main</th><th>Ta réponse</th><th>Solution</th><th></th></tr>` + cur.map(r =>
       `<tr><td><span class="cards">${r.cards.map(P.cardHtml).join('')}</span></td><td>${r.sel.map(i => ACT[i].short).join(' + ')}</td><td>${fbar(r.f)}</td><td class="${r.pts === 1 ? 'good' : r.pts ? 'half' : 'bad'}">${mark(r.pts)}</td></tr>`).join('');
-    $('cLeg').innerHTML = ACT.map(o => `<span><i style="--c:${o.color}"></i>${P.esc(o.label)}</span>`).join('');
-    P.grid($('cGrid'), ACT.map(a => ({ color: a.color })), () => sp.range, null);
+    $('cLeg').innerHTML = actsLeg(sp) + (sp.W ? '<span class="sub">Cases vides : hors range d’open</span>' : '');
+    P.grid($('cGrid'), ACT.map(a => ({ color: a.color })), () => sp.range, null, sp.W);
     $('cGrid').classList.add('ro');
     $('cNext').textContent = si < spots.length - 1 ? 'Situation suivante ▶' : 'Voir mon score ▶';
     $('corr').scrollIntoView({ block: 'start' });

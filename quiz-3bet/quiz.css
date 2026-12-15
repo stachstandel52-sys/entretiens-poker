@@ -26,3 +26,6 @@
 .chips{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 360px}
 .chips button{min-height:44px;flex:1 1 90px;border-left:6px solid var(--c)}
 .chips button[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+.recap{max-width:760px;margin:0 auto;font-size:17px;line-height:1.55}
+.recap h2{margin:22px 0 6px;font-size:20px}
+.recap ul{margin:0;padding-left:22px}.recap li{margin:4px 0}
