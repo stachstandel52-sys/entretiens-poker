@@ -25,8 +25,21 @@
     { v: 'tout', t: 'Tout le quiz' }
   ];
   const inSec = (s, sec) => sec === 'tout' || s.kind + '-' + s.mode === sec;
+  // Défense théorique : 8 situations tirées au hasard sur 24 à chaque passage (une par stade, puis 2 de plus,
+  // en variant les situations).
+  const DEF_N = 8;
+  function sampleDef(list) {
+    const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const pick = [], sits = {};
+    const take = s => { pick.push(s); sits[s.sit] = (sits[s.sit] || 0) + 1; };
+    const less = (a, b) => (sits[a.sit] || 0) - (sits[b.sit] || 0);
+    [...new Set(list.map(s => s.stage))].forEach(st => { const c = shuf(list.filter(s => s.stage === st)).sort(less); if (c.length && pick.length < DEF_N) take(c[0]); });
+    while (pick.length < Math.min(DEF_N, list.length)) take(shuf(list.filter(s => !pick.includes(s))).sort(less)[0]);
+    return list.filter(s => pick.includes(s));
+  }
+  const nSec = v => { const l = Q.spots.filter(s => inSec(s, v)), d = l.filter(s => s.kind === 'def' && s.mode === 'theorie').length; return l.length - d + Math.min(d, DEF_N); };
   const actsOf = sp => sp.kind === 'def' ? [0, 1, 3] : [0, 1, 2, 3];
-  $('pick').innerHTML = SECS.map((x, k) => { const n = Q.spots.filter(s => inSec(s, x.v)).length;
+  $('pick').innerHTML = SECS.map((x, k) => { const n = nSec(x.v);
     return `<label><input type="radio" name="sec" value="${x.v}"${k ? '' : ' checked'}> <span><strong>${x.t}</strong> · ${n} situations, ${5 * n} mains</span></label>`; }).join('');
   let back = 's-name';
   document.querySelectorAll('.toRecap').forEach(b => b.onclick = () => { back = ['s-name', 's-spot', 's-end'].find(x => !$(x).hidden) || 's-name'; show('s-recap'); scrollTo(0, 0); });
@@ -43,6 +56,8 @@
     store.set('cand', cand);
     section = document.querySelector('input[name=sec]:checked').value;
     spots = Q.spots.filter(s => inSec(s, section));
+    const dth = spots.filter(s => s.kind === 'def' && s.mode === 'theorie'), keep = sampleDef(dth);
+    spots = spots.filter(s => !dth.includes(s) || keep.includes(s));
     si = 0; items = [];
     startSpot();
   });
